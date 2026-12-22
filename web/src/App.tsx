@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react';
+import type { ReactElement } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { TopBar } from './components/layout/TopBar';
 import { Loading } from './components/ui/States';
 import { useSession } from './context/SessionContext';
-import { FIELD_EQUIPMENT_PATHS } from './components/layout/pages';
+import { FIELD_EQUIPMENT_PATHS, INSIGHTS_PATHS } from './components/layout/pages';
 import LoginPage from './pages/login/LoginPage';
 
 // cada tela num pedaço próprio do bundle: quem abre a capa não baixa o Recharts das outras
@@ -22,6 +23,7 @@ const LabMovementsPage = lazy(() => import('./pages/lab-movements/LabMovementsPa
 const PurchaseOrdersPage = lazy(() => import('./pages/purchase-orders/PurchaseOrdersPage'));
 const StockControlsPage = lazy(() => import('./pages/stock-controls/StockControlsPage'));
 const AdminPage = lazy(() => import('./pages/admin/AdminPage'));
+const InsightsPage = lazy(() => import('./pages/insights/InsightsPage'));
 const CreatedObjectsPage = lazy(() => import('./pages/management/CreatedObjectsPage'));
 const FlatConsumptionPage = lazy(() => import('./pages/management/FlatConsumptionPage'));
 const ZteMovementsPage = lazy(() => import('./pages/management/ZteMovementsPage'));
@@ -30,7 +32,9 @@ const ObsoleteEquipmentPage = lazy(() => import('./pages/management/ObsoleteEqui
 const WarehouseProductivityPage = lazy(() => import('./pages/management/WarehouseProductivityPage'));
 
 export default function App() {
-  const { user, loading, hasManagement } = useSession();
+  const { user, loading, canSee } = useSession();
+  // tela que a pessoa não vê (Acesso por tela, Gerencial): a rota leva à capa — e o servidor recusa os dados
+  const guarded = (path: string, element: ReactElement) => (canSee(path) ? element : <Navigate to="/capa" replace />);
 
   if (loading) return <div style={{ height: '100vh' }}><Loading text="Carregando sessão…" /></div>;
   if (!user) return <LoginPage />;
@@ -41,33 +45,33 @@ export default function App() {
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/capa" element={<CoverPage />} />
-          <Route path="/produtos/alerta-estoque" element={<ProductStockAlertsPage />} />
-          <Route path="/patrimonios/alerta-estoque" element={<PatrimonyStockAlertsPage />} />
-          <Route path="/patrimonios/status" element={<PatrimonyStatusPage />} />
-          <Route path="/patrimonios/romaneio" element={<PatrimonyPackingListsPage />} />
-          <Route path="/patrimonios/alocacao" element={<PatrimonyAllocationsPage />} />
-          <Route path="/produtos/romaneio" element={<ProductPackingListsPage />} />
-          <Route path="/produtos/alocacao" element={<ProductAllocationsPage />} />
-          <Route path="/patrimonios/em-carga" element={<ChargedPatrimoniesPage />} />
-          <Route path="/produtos/em-carga" element={<ChargedProductsPage />} />
-          <Route path="/compras/lancamento-e-saldos" element={<PurchaseOrdersPage />} />
-          <Route path={FIELD_EQUIPMENT_PATHS.summary} element={<FieldEquipmentPage view="summary" />} />
-          <Route path={FIELD_EQUIPMENT_PATHS.daily} element={<FieldEquipmentPage view="daily" />} />
-          <Route path={FIELD_EQUIPMENT_PATHS.packings} element={<FieldEquipmentPage view="packings" />} />
-          <Route path="/laboratorio/entrada-saida" element={<LabMovementsPage />} />
-          <Route path="/configuracoes/controle-estoque" element={<StockControlsPage />} />
+          <Route path={INSIGHTS_PATHS.overview} element={guarded(INSIGHTS_PATHS.overview, <InsightsPage view="overview" />)} />
+          <Route path={INSIGHTS_PATHS.replenishment} element={guarded(INSIGHTS_PATHS.replenishment, <InsightsPage view="replenishment" />)} />
+          <Route path={INSIGHTS_PATHS.stagnant} element={guarded(INSIGHTS_PATHS.stagnant, <InsightsPage view="stagnant" />)} />
+          <Route path={INSIGHTS_PATHS.field} element={guarded(INSIGHTS_PATHS.field, <InsightsPage view="field" />)} />
+          <Route path="/produtos/alerta-estoque" element={guarded('/produtos/alerta-estoque', <ProductStockAlertsPage />)} />
+          <Route path="/patrimonios/alerta-estoque" element={guarded('/patrimonios/alerta-estoque', <PatrimonyStockAlertsPage />)} />
+          <Route path="/patrimonios/status" element={guarded('/patrimonios/status', <PatrimonyStatusPage />)} />
+          <Route path="/patrimonios/romaneio" element={guarded('/patrimonios/romaneio', <PatrimonyPackingListsPage />)} />
+          <Route path="/patrimonios/alocacao" element={guarded('/patrimonios/alocacao', <PatrimonyAllocationsPage />)} />
+          <Route path="/produtos/romaneio" element={guarded('/produtos/romaneio', <ProductPackingListsPage />)} />
+          <Route path="/produtos/alocacao" element={guarded('/produtos/alocacao', <ProductAllocationsPage />)} />
+          <Route path="/patrimonios/em-carga" element={guarded('/patrimonios/em-carga', <ChargedPatrimoniesPage />)} />
+          <Route path="/produtos/em-carga" element={guarded('/produtos/em-carga', <ChargedProductsPage />)} />
+          <Route path="/compras/lancamento-e-saldos" element={guarded('/compras/lancamento-e-saldos', <PurchaseOrdersPage />)} />
+          <Route path={FIELD_EQUIPMENT_PATHS.summary} element={guarded(FIELD_EQUIPMENT_PATHS.summary, <FieldEquipmentPage view="summary" />)} />
+          <Route path={FIELD_EQUIPMENT_PATHS.daily} element={guarded(FIELD_EQUIPMENT_PATHS.daily, <FieldEquipmentPage view="daily" />)} />
+          <Route path={FIELD_EQUIPMENT_PATHS.packings} element={guarded(FIELD_EQUIPMENT_PATHS.packings, <FieldEquipmentPage view="packings" />)} />
+          <Route path="/laboratorio/entrada-saida" element={guarded('/laboratorio/entrada-saida', <LabMovementsPage />)} />
+          <Route path="/configuracoes/controle-estoque" element={guarded('/configuracoes/controle-estoque', <StockControlsPage />)} />
           <Route path="/administracao" element={<AdminPage />} />
-          {/* seção Gerencial: sem acesso, a rota nem existe (cai na capa) — e o servidor recusa as consultas */}
-          {hasManagement && (
-            <>
-              <Route path="/gerencial/objetos-criados" element={<CreatedObjectsPage />} />
-              <Route path="/gerencial/consumo-flat" element={<FlatConsumptionPage />} />
-              <Route path="/gerencial/movimentacoes-zte" element={<ZteMovementsPage />} />
-              <Route path="/gerencial/zte-usados" element={<ZteUsedPage />} />
-              <Route path="/gerencial/equipamentos-obsoletos" element={<ObsoleteEquipmentPage />} />
-              <Route path="/gerencial/produtividade-almox" element={<WarehouseProductivityPage />} />
-            </>
-          )}
+          {/* seção Gerencial: sem acesso, a rota leva à capa — e o servidor recusa as consultas */}
+          <Route path="/gerencial/objetos-criados" element={guarded('/gerencial/objetos-criados', <CreatedObjectsPage />)} />
+          <Route path="/gerencial/consumo-flat" element={guarded('/gerencial/consumo-flat', <FlatConsumptionPage />)} />
+          <Route path="/gerencial/movimentacoes-zte" element={guarded('/gerencial/movimentacoes-zte', <ZteMovementsPage />)} />
+          <Route path="/gerencial/zte-usados" element={guarded('/gerencial/zte-usados', <ZteUsedPage />)} />
+          <Route path="/gerencial/equipamentos-obsoletos" element={guarded('/gerencial/equipamentos-obsoletos', <ObsoleteEquipmentPage />)} />
+          <Route path="/gerencial/produtividade-almox" element={guarded('/gerencial/produtividade-almox', <WarehouseProductivityPage />)} />
           <Route path="*" element={<Navigate to="/capa" replace />} />
         </Routes>
       </Suspense>

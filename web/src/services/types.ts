@@ -27,6 +27,8 @@ export interface SessionUser {
   role: UserRole;
   /** vê a seção Gerencial (admin sempre vê) */
   managementAccess: boolean;
+  /** telas que a pessoa vê (Configurações · Acesso por tela); ausente em servidor antigo = todas */
+  screens?: string[];
 }
 
 /** Configuração web do Firebase (pública), entregue pelo servidor em /auth/config. */
@@ -471,7 +473,10 @@ export type AuditAction =
   | 'user.role.update'
   | 'user.management-access.update'
   | 'productivity-staff.update'
-  | 'data-sources.refresh';
+  | 'data-sources.refresh'
+  | 'screen-access.update'
+  | 'ai-config.update'
+  | 'ai-config.delete';
 
 export interface AuditChange {
   field: string;
@@ -609,4 +614,174 @@ export interface LabMovementsReport {
     rows: LabBacklogRow[];
   };
   detail: LabDetailRow[];
+}
+
+// ------------------------------------------------------------------ insights e previsões
+
+export type DemandPattern = 'REGULAR' | 'IRREGULAR' | 'INTERMITENTE' | 'ESPORADICO' | 'SEM_GIRO';
+export type RiskLevel = 'RUPTURA' | 'ROMPE ANTES DA REPOSIÇÃO' | 'ABAIXO DO PONTO DE PEDIDO' | 'OK';
+export type AbcClass = 'A' | 'B' | 'C';
+export type XyzClass = 'X' | 'Y' | 'Z';
+
+export interface SkuInsight {
+  key: string;
+  productCode: string;
+  description: string;
+  base: string;
+  baseAcronym: string | null;
+  kind: 'Produto' | 'Cabo' | 'Patrimônio';
+  category: string | null;
+  unitMeasure: string | null;
+  pattern: DemandPattern;
+  units: number;
+  onOrder: number;
+  expectedDate: string | null;
+  historyDailyRate: number;
+  dailyRate: number;
+  coverageDays: number | null;
+  stockoutDate: string | null;
+  leadTimeDays: number;
+  leadTimeAssumed: boolean;
+  safetyStock: number;
+  reorderPoint: number;
+  suggestedOrder: number;
+  arrivesInTime: boolean | null;
+  unitCost: number | null;
+  stockValue: number | null;
+  risk: RiskLevel;
+  abc: AbcClass | null;
+  xyz: XyzClass | null;
+  lastOutflow: string | null;
+  daysWithoutOutflow: number | null;
+  next30: number;
+  next90: number;
+  trend: number | null;
+}
+
+export interface TransferSuggestion {
+  productCode: string;
+  description: string;
+  from: string;
+  to: string;
+  units: number;
+  fromCoverageDays: number | null;
+  toCoverageDays: number | null;
+  value: number | null;
+}
+
+export interface InsightCard {
+  tone: 'critico' | 'alerta' | 'info' | 'bom';
+  title: string;
+  detail: string;
+  link?: string;
+}
+
+export interface MonthPoint {
+  month: string;
+  value: number;
+}
+
+export interface ForecastPoint extends MonthPoint {
+  low: number;
+  high: number;
+}
+
+export interface MonthlySeries {
+  key: 'value' | 'patrimonies' | 'cables';
+  label: string;
+  unit: string;
+  history: MonthPoint[];
+  forecast: ForecastPoint[];
+  accuracy: { wape: number | null; naiveWape: number | null; bias: number | null; months: number };
+  seasonal: boolean;
+  nextYear: { year: number; value: number; low: number; high: number } | null;
+  currentYearToDate: { year: number; value: number } | null;
+  currentMonth: { month: string; toDate: number; elapsedShare: number };
+}
+
+export interface InsightsReport {
+  today: string;
+  options: Record<string, string[]>;
+  parameters: { serviceLevel: string; defaultLeadTimeDays: number; reviewDays: number; stagnantDays: number; weeks: number; demandSince: string | null };
+  kpis: {
+    skus: number;
+    skusWithDemand: number;
+    stockValue: number;
+    ruptureNow: number;
+    ruptureBeforeReplenish: number;
+    belowReorderPoint: number;
+    suggestedOrderValue: number;
+    medianCoverageDays: number | null;
+    stagnantSkus: number;
+    stagnantValue: number;
+    excessValue: number;
+    next30Value: number;
+    forecastAccuracy: number | null;
+    costCoverage: number;
+  };
+  insights: InsightCard[];
+  risks: SkuInsight[];
+  risksTotal: number;
+  transfers: TransferSuggestion[];
+  stagnant: SkuInsight[];
+  stagnantTotal: number;
+  topDemand: SkuInsight[];
+  abcXyz: { abc: AbcClass; xyz: XyzClass; skus: number; stockValue: number; demandValue: number }[];
+  patterns: { pattern: DemandPattern; skus: number; stockValue: number }[];
+  monthly: MonthlySeries[];
+  field: {
+    weekly: { week: string; value: number; forecast: boolean; low?: number; high?: number }[];
+    daily: { day: string; value: number; low: number; high: number }[];
+    wape: number | null;
+    usedShare: number | null;
+    usedShareTrend: number | null;
+  };
+  lab: { backlog: number; over90: number; entriesPerWeek: number; exitsPerWeek: number; projection: { week: string; value: number }[]; weeksToClear: number | null };
+}
+
+// ------------------------------------------------------------------ configurações: acesso por tela e IA
+
+export interface ScreenCatalogItem {
+  id: string;
+  label: string;
+  group: string;
+  management?: boolean;
+}
+
+export interface ScreenRuleView {
+  id: string;
+  mode: 'all' | 'list';
+  emails: string[];
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+export interface ScreenAccessState {
+  catalog: ScreenCatalogItem[];
+  screens: ScreenRuleView[];
+  people: { email: string; name: string; role: UserRole; managementAccess: boolean }[];
+}
+
+export type AiProviderType = 'anthropic' | 'openai' | 'gemini';
+
+export interface AiConfigView {
+  configured: boolean;
+  provider: AiProviderType | null;
+  model: string | null;
+  baseUrl: string | null;
+  maskedKey: string | null;
+  unreadableKey: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+  storageMissing: boolean;
+  secretMissing: boolean;
+  secretFromEnv: boolean;
+  providers: { id: AiProviderType; label: string; suggestedModel: string }[];
+}
+
+export interface AiAnalysis {
+  text: string;
+  provider: string;
+  model: string;
+  ms: number;
 }

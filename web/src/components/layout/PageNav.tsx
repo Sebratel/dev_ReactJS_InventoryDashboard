@@ -11,25 +11,28 @@ import { ADMIN_PATH, NAV_TABS, PAGE_BY_PATH, SETTINGS_PATH, tabOf, tabTarget } f
  */
 export function PageNav() {
   const { pathname } = useLocation();
-  const { hasManagement, isAdmin } = useSession();
-  const tabs = NAV_TABS.filter((t) => !t.management || hasManagement);
+  const { isAdmin, canSee } = useSession();
+  // aba aparece se a pessoa vê ao menos uma tela dela (Gerencial e Acesso por tela)
+  const tabs = NAV_TABS.filter((t) => t.paths.some(canSee));
 
   return (
     <nav className="pagenav" aria-label="Telas do painel">
       {tabs.map((tab) => {
         const active = tab.paths.includes(pathname);
         return (
-          <Link key={tab.key} to={tabTarget(tab, pathname)} className={active ? 'active' : undefined} aria-current={active ? 'page' : undefined}>
+          <Link key={tab.key} to={tabTarget(tab, pathname, canSee)} className={active ? 'active' : undefined} aria-current={active ? 'page' : undefined}>
             {tab.label}
           </Link>
         );
       })}
       <span className="nav-espaco" aria-hidden="true" />
-      <NavLink to={SETTINGS_PATH} className={({ isActive }) => `com-icone${isActive ? ' active' : ''}`}>
-        <Icon name="ajustes" size={13} /> {PAGE_BY_PATH.get(SETTINGS_PATH)?.label}
-      </NavLink>
+      {canSee(SETTINGS_PATH) && (
+        <NavLink to={SETTINGS_PATH} className={({ isActive }) => `com-icone${isActive ? ' active' : ''}`}>
+          <Icon name="ajustes" size={13} /> {PAGE_BY_PATH.get(SETTINGS_PATH)?.label}
+        </NavLink>
+      )}
       {isAdmin && (
-        <NavLink to={ADMIN_PATH} title="Administração" aria-label="Administração" className={({ isActive }) => `com-icone${isActive ? ' active' : ''}`}>
+        <NavLink to={ADMIN_PATH} title="Configurações" aria-label="Configurações" className={({ isActive }) => `com-icone${isActive ? ' active' : ''}`}>
           <Icon name="engrenagem" size={14} />
         </NavLink>
       )}
@@ -44,11 +47,13 @@ export function PageNav() {
  */
 export function ScreenSwitch() {
   const { pathname, search } = useLocation();
+  const { canSee } = useSession();
   const tab = tabOf(pathname);
-  if (!tab || tab.paths.length < 2) return null;
+  const paths = tab?.paths.filter(canSee) ?? [];
+  if (!tab || paths.length < 2) return null;
   return (
     <nav className="alternador troca-tela" aria-label={`Telas de ${tab.label}`}>
-      {tab.paths.map((path) => (
+      {paths.map((path) => (
         <Link
           key={path}
           to={{ pathname: path, search: tab.shareFilters ? search : '' }}

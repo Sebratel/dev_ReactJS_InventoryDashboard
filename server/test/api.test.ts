@@ -89,6 +89,19 @@ describe('API', () => {
     }
   });
 
+  it('insights, acesso por tela e IA exigem login', async () => {
+    const calls: Array<[string, string]> = [
+      ['GET', '/insights'], ['GET', '/screen-access'], ['PUT', '/screen-access'], ['GET', '/ai/status'], ['GET', '/ai/config'],
+      ['PUT', '/ai/config'], ['DELETE', '/ai/config'], ['POST', '/ai/config/models'], ['POST', '/ai/insights'],
+    ];
+    for (const [method, path] of calls) {
+      const res = await fetch(`${base}${path}`, {
+        method, headers: { 'Content-Type': 'application/json' }, body: ['POST', 'PUT'].includes(method) ? '{}' : undefined,
+      });
+      assert.equal(res.status, 401, `${method} ${path}`);
+    }
+  });
+
   it('administração e registro de login exigem login', async () => {
     const calls: Array<[string, string]> = [
       ['GET', '/users'], ['PATCH', '/users/ana%40exemplo.com.br'], ['GET', '/audit-events'], ['POST', '/auth/logins'],

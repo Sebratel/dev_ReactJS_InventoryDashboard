@@ -8,6 +8,7 @@ import {
 import { ApiError, onAccessDenied } from '../services/httpClient';
 import { fetchAuthConfig, fetchCurrentUser, recordLogin } from '../services/sessionService';
 import type { AuthConfig, SessionUser } from '../services/types';
+import { canSeePage } from '../components/layout/pages';
 
 interface SessionValue {
   config: AuthConfig | null;
@@ -18,6 +19,8 @@ interface SessionValue {
   isAdmin: boolean;
   /** vê a seção Gerencial (admin sempre vê) */
   hasManagement: boolean;
+  /** a pessoa vê esta tela (Configurações · Acesso por tela + Gerencial)? */
+  canSee: (path: string) => boolean;
   signIn: () => Promise<void>;
   signOut: () => void;
 }
@@ -30,6 +33,7 @@ const ACCESS_RECHECK_MS = 60_000;
 /** Mesma pessoa com o mesmo acesso: mantém o objeto (a tela não redesenha à toa). */
 const sameAccess = (a: SessionUser, b: SessionUser): boolean => (
   a.email === b.email && a.name === b.name && a.picture === b.picture && a.role === b.role && a.managementAccess === b.managementAccess
+  && (a.screens ?? []).join('|') === (b.screens ?? []).join('|')
 );
 
 /**
@@ -143,17 +147,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     endSession('LOGOUT');
   }, []);
 
-  const value = useMemo<SessionValue>(() => ({
-    config,
-    user,
-    loading,
-    bootError,
-    endReason,
-    isAdmin: user?.role === 'ADMIN',
-    hasManagement: user?.role === 'ADMIN' || user?.managementAccess === true,
-    signIn,
-    signOut,
-  }), [config, user, loading, bootError, endReason, signIn, signOut]);
+  const value = useMemo<SessionValue>(() => {
+    const hasManagement = user?.role === 'ADMIN' || user?.managementAccess === true;
+    const screens = user?.screens;
+    return {
+      config,
+      user,
+      loading,
+      bootError,
+      endReason,
+      isAdmin: user?.role === 'ADMIN',
+      hasManagement,
+      canSee: (path: string) => canSeePage(path, { screens, hasManagement }),
+      signIn,
+      signOut,
+    };
+  }, [config, user, loading, bootError, endReason, signIn, signOut]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -1,11 +1,15 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Icon } from '../../components/ui/Icon';
 import { DataTable, type Column } from '../../components/tables/DataTable';
 import { Dialog } from '../../components/ui/Dialog';
 import { Banner, ErrorBanner, Loading } from '../../components/ui/States';
 import { Visual } from '../../components/ui/Visual';
 import { useSession } from '../../context/SessionContext';
 import { useAdminUsers, useAuditEvents, useUpdateUserManagementAccess, useUpdateUserRole } from '../../hooks/useAdmin';
+import { AiProviderTab } from './AiProviderTab';
 import { ProductivityStaffEditor } from './ProductivityStaffEditor';
+import { ScreenAccessTab } from './ScreenAccessTab';
 import {
   ROLE_LABELS, ROLE_ORDER, type AdminUser, type AuditAction, type AuditChange, type AuditEvent, type UserRole,
 } from '../../services/types';
@@ -19,13 +23,26 @@ const ACTION_LABELS: Record<AuditAction, string> = {
   'user.management-access.update': 'Alterou o acesso ao Gerencial',
   'productivity-staff.update': 'Alterou a lista da produtividade almox',
   'data-sources.refresh': 'Atualizou as fontes manualmente',
+  'screen-access.update': 'Alterou o acesso por tela',
+  'ai-config.update': 'Alterou o provedor de IA',
+  'ai-config.delete': 'Removeu o provedor de IA',
 };
+
+/** As abas das Configurações — mesmo desenho da Manutenção FTTX. A aba vai na URL (?aba=). */
+const TABS = [
+  { id: 'usuarios', label: 'Usuários e permissões', icon: 'equipe' },
+  { id: 'telas', label: 'Acesso por tela', icon: 'grade' },
+  { id: 'ia', label: 'Provedor de IA', icon: 'brilho' },
+  { id: 'produtividade', label: 'Produtividade almox', icon: 'ajustes' },
+  { id: 'historico', label: 'Histórico', icon: 'relogio' },
+] as const;
+type TabId = (typeof TABS)[number]['id'];
 
 /** O que cada permissão libera — vai no diálogo de confirmação. */
 const ROLE_EFFECT: Record<UserRole, string> = {
   VIEWER: 'Passa a só consultar o painel.',
   EDITOR: 'Passa a poder incluir, alterar e excluir itens do controle de estoque.',
-  ADMIN: 'Passa a ter acesso a esta tela (usuários, permissões e log) e à atualização manual das fontes, além da edição.',
+  ADMIN: 'Passa a ter acesso às Configurações (usuários, acesso por tela, IA e histórico), a todas as telas e à atualização manual das fontes, além da edição.',
 };
 
 const valueText = (v: string | number | null) => (v === null || v === '' ? '—' : String(v));
@@ -74,10 +91,14 @@ function ManagementToggle({ user, disabled, onChange }: { user: AdminUser; disab
 }
 
 /**
- * ADMINISTRAÇÃO — só administradores: quem já entrou no painel, quem está
- * online agora, a permissão de cada um (Padrão, Edição, Admin), quem vê a
- * seção Gerencial, quem aparece na produtividade do almoxarifado e o log de
- * edições. Mesmo desenho da aba de acessos da dashboard IA.
+ * CONFIGURAÇÕES — só administradores, em abas como na Manutenção FTTX:
+ * - Usuários e permissões: quem já entrou, quem está online, o papel de cada
+ *   um (Padrão consulta, Edição escreve no controle de estoque, Admin
+ *   configura) e quem vê o Gerencial — troca na hora, com confirmação;
+ * - Acesso por tela: matriz pessoa × tela, com rascunho e Salvar;
+ * - Provedor de IA: a chave da "Leitura da IA" dos Insights;
+ * - Produtividade almox: quem entra na produtividade do almoxarifado;
+ * - Histórico: o log de tudo o que foi alterado.
  */
 export default function AdminPage() {
   const { user: me, isAdmin } = useSession();
@@ -90,6 +111,14 @@ export default function AdminPage() {
   const [roleError, setRoleError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [action, setAction] = useState<AuditAction | ''>('');
+  const [params, setParams] = useSearchParams();
+  const tab: TabId = TABS.some((t) => t.id === params.get('aba')) ? (params.get('aba') as TabId) : 'usuarios';
+  const goTo = (id: TabId) => setParams((p) => {
+    const next = new URLSearchParams(p);
+    if (id === 'usuarios') next.delete('aba');
+    else next.set('aba', id);
+    return next;
+  }, { replace: true });
 
   const userColumns = useMemo<Column<AdminUser>[]>(() => [
     {
@@ -222,7 +251,15 @@ export default function AdminPage() {
 
   return (
     <main className="page sem-filtros admin-pagina">
-      {list && (
+      <nav className="cfg-abas" role="tablist" aria-label="Configurações">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => goTo(t.id)}>
+            <Icon name={t.icon} size={13} /> {t.label}
+          </button>
+        ))}
+      </nav>
+
+      {tab === 'usuarios' && list && (
         <section className="admin-resumo" aria-label="Resumo">
           <div className="admin-numero online"><b>{int(list.online)}</b><span>online agora</span></div>
           <div className="admin-numero"><b>{int(list.total)}</b><span>já entraram no painel</span></div>
@@ -233,24 +270,40 @@ export default function AdminPage() {
       )}
 
       {roleError && <Banner tone="error">{roleError}</Banner>}
-      {users.error && <ErrorBanner error={users.error} />}
-      {users.isPending && <Loading text="Carregando os usuários…" />}
+      {tab === 'usuarios' && (
+        <>
+          {users.error && <ErrorBanner error={users.error} />}
+          {users.isPending && <Loading text="Carregando os usuários…" />}
+          {list && (
+            <Visual
+              title="Usuários e permissões"
+              subtitle="Escrita: Padrão só consulta · Edição inclui, altera e exclui no controle de estoque · Admin também configura o painel (esta tela). Gerencial libera a seção Gerencial (admin sempre vê). Quem entra pela primeira vez fica como Padrão, sem Gerencial. As telas visíveis de cada um ficam na aba Acesso por tela."
+              className="v-auto"
+              flush
+            >
+              <DataTable columns={userColumns} rows={list.users} rowKey={(r) => r.email} />
+            </Visual>
+          )}
+        </>
+      )}
 
-      {list && (
-        <Visual
-          title="Usuários e permissões"
-          subtitle="Padrão consulta · Edição também altera o controle de estoque · Admin também acessa esta tela. Gerencial libera a seção Gerencial (admin sempre vê). Quem entra pela primeira vez fica como Padrão, sem Gerencial."
-          className="v-auto"
-          flush
-        >
-          <DataTable columns={userColumns} rows={list.users} rowKey={(r) => r.email} />
+      {tab === 'telas' && (
+        <Visual title="Acesso por tela" subtitle="quem vê cada tela do painel · grava só no Salvar" className="v-auto">
+          <ScreenAccessTab />
         </Visual>
       )}
 
-      <ProductivityStaffEditor />
+      {tab === 'ia' && (
+        <Visual title="Provedor de IA" subtitle="a chave usada pela Leitura da IA na tela de Insights e previsões" className="v-auto">
+          <AiProviderTab />
+        </Visual>
+      )}
 
+      {tab === 'produtividade' && <ProductivityStaffEditor />}
+
+      {tab === 'historico' && (
       <Visual
-        title="Log de edições"
+        title="Histórico de alterações"
         subtitle={audit.data ? `${int(events.length)} de ${int(audit.data.length)} ações mais recentes` : undefined}
         className="v-admin-log"
         flush
@@ -262,7 +315,7 @@ export default function AdminPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar usuário, item ou valor"
-              aria-label="Buscar no log de edições"
+              aria-label="Buscar no histórico"
             />
           </label>
           <select value={action} onChange={(e) => setAction(e.target.value as AuditAction | '')} aria-label="Tipo de ação">
@@ -275,6 +328,7 @@ export default function AdminPage() {
           <DataTable columns={auditColumns} rows={events} rowKey={(r) => r.id} />
         )}
       </Visual>
+      )}
 
       {pendingAccess && (
         <Dialog
@@ -289,7 +343,7 @@ export default function AdminPage() {
               {pendingAccess.value
                 ? 'passa a ver a seção Gerencial (objetos criados, consumo de flat, movimentações ZTE, obsoletos e produtividade do almoxarifado).'
                 : 'deixa de ver a seção Gerencial; as abas e os cartões dela somem e o servidor recusa as consultas.'}
-              {' '}A troca vale na próxima ação da pessoa e fica no log de edições.
+              {' '}A troca vale na próxima ação da pessoa e fica no Histórico.
             </p>
             <footer>
               <button type="button" className="btn" onClick={() => setPendingAccess(null)} disabled={updateManagement.isPending} data-autofocus>
@@ -313,7 +367,7 @@ export default function AdminPage() {
           <div className="confirmacao">
             <p>
               <b>{pending.user.email}</b> sai de <b>{ROLE_LABELS[pending.user.role]}</b> para <b>{ROLE_LABELS[pending.role]}</b>.
-              {' '}{ROLE_EFFECT[pending.role]} A troca vale na próxima ação da pessoa e fica no log de edições.
+              {' '}{ROLE_EFFECT[pending.role]} A troca vale na próxima ação da pessoa e fica no Histórico.
             </p>
             <footer>
               <button type="button" className="btn" onClick={() => setPending(null)} disabled={updateRole.isPending} data-autofocus>

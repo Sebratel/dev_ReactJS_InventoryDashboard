@@ -27,6 +27,7 @@ vão direto ao banco, sem camada intermediária — ver [Carga e impacto no banc
 | Tela (web) | Página do Power BI | Fontes |
 |---|---|---|
 | Capa | CAPA | situação das fontes |
+| Insights e previsões · Visão geral, Reposição, Parado e curva ABC, Campo e laboratório | — (não existe no Power BI) | Saldo Voalle, romaneios, pedidos de compra, equipamentos para campo, laboratório |
 | Produtos · Alerta de estoque | PRODUTOS - ALERTA ESTOQUE | Saldo Voalle, cadastro de controle de estoque, Pedidos Compra |
 | Patrimônios · Alerta de estoque | PATRIMÔNIOS - ALERTA DE ESTOQUE (saldo, pendentes e histórico) | idem + Objetos Pendentes, Notas Romaneio |
 | Status dos patrimônios | PATRIMÔNIOS - ALERTA DE ESTOQUE (bloco "status real") | Status Real Patrimônio, Base Senior |
@@ -515,10 +516,48 @@ oficial; sem dado pessoal).
 `inventory-dashboard-data` em `/app/data`); sem volume, cada deploy voltaria o
 cadastro para a planilha oficial.
 
-## Administração
+## Insights e previsões (desde 1.6.0)
+
+Tela que não existe no Power BI: o que vai faltar, quando, quanto comprar, o que transferir
+e quanto vai sair nos próximos dias, meses e no ano que vem. Calculada no servidor
+(`server/src/modules/insights/`), sobre o mesmo modelo em memória, sem consulta nova ao banco.
+
+- **Demanda** = romaneio do almoxarifado para pessoas (produtos e patrimônios). Romaneio para
+  conta interna (`A.ALMOXARIFADO`, laboratório…) é transferência, não consumo.
+- **Grão** = produto × base. Saída por dia prevista com suavização exponencial nos itens
+  regulares e **Croston-SBA** nos intermitentes (classificação Syntetos-Boylan pelas últimas
+  26 semanas).
+- **Ponto de pedido** = saída × prazo + estoque de segurança (z = 1,65, 95%). Prazo = lead time
+  do controle de estoque; sem ele, 30 dias (marcado com `*`). **Compra sugerida** cobre prazo +
+  30 dias, descontado o saldo e o que está em pedido.
+- **Transferência** sugerida quando outra base tem sobra além do próprio ponto de pedido.
+- **Parado** = saldo sem saída há 180+ dias; **excesso** = saldo além de 180 dias de cobertura.
+- **Curva ABC × XYZ**: ABC pelo valor consumido em 12 meses (80/15/5%), XYZ pela variação mensal.
+- **Previsão mensal** (R$, patrimônios, cabos): Holt amortecido + sazonalidade (só com 24+
+  meses, encolhida pela metade), faixa de 80% tirada do erro do **backtest** com origem
+  rolante dos últimos 6 meses. O acerto aparece na tela, comparado com "repetir o mês
+  passado" — se o modelo não ganha, a tela diz para usar a faixa.
+- **Equipamentos para campo**: previsão semanal e dos próximos 14 dias (peso de cada dia da
+  semana nas últimas 12). **Laboratório**: fila projetada pelo saldo de entradas e saídas.
+- Os filtros recortam os itens; as séries agregadas são sempre da casa inteira.
+- **Leitura da IA** (opcional): com um provedor cadastrado em Configurações, o servidor monta
+  um resumo da tela (sem nome de pessoa) e pede a leitura de um especialista; limite de 6
+  pedidos por minuto por pessoa.
+
+## Configurações
 
 Botão de engrenagem no topo, **só para administradores**
-(`/administracao`, mesmo desenho da aba de acessos da dashboard IA):
+(`/administracao`), em abas como na Manutenção FTTX (a aba vai na URL, `?aba=`):
+
+- **Acesso por tela:** matriz pessoa × tela. Cada tela é *Todos* (padrão) ou *Lista*; grava só
+  no **Salvar** (rascunho com Descartar). Quem não tem a tela não vê a aba e o servidor
+  responde 403 (`AUTH_SCREEN_FORBIDDEN`). Administradores veem tudo. Arquivo
+  `screen-access.json`.
+- **Provedor de IA:** Anthropic, OpenAI (e compatíveis pela base URL) ou Gemini; *Testar e
+  listar* consulta os modelos com a chave. A chave é cifrada com AES-256-GCM
+  (`ai-config.json`) e nunca volta ao navegador, só os 4 últimos caracteres. O segredo da
+  cifra vem de `APP_SECRET` ou, sem ela, de `DATA_PATH/.secret`.
+- **Histórico:** o log abaixo, com as alterações de acesso por tela e de IA.
 
 - **Usuários:** todo mundo que já entrou no painel, com status **Online** (alguma
   ação nos últimos 2,5 min), último login, último acesso e primeiro acesso.
@@ -531,7 +570,7 @@ Botão de engrenagem no topo, **só para administradores**
   sempre veem; quem entra pela primeira vez não vê.
 - **Produtividade almox:** a lista de quem aparece na tela (incluir, tirar, sugestões de
   quem enviou romaneio nos dois meses da tela).
-- **Log de edições:** as últimas 5.000 ações (controle de estoque com o valor antes e
+- **Histórico (log de edições):** as últimas 5.000 ações (controle de estoque com o valor antes e
   depois de cada campo, troca de permissão e de acesso ao Gerencial, lista da
   produtividade, atualização manual), com busca e filtro.
 

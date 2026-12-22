@@ -112,6 +112,11 @@ const EnvSchema = z.object({
   // No Docker é um volume: sem ele, recriar o contêiner apaga o cadastro.
   DATA_PATH: z.string().optional(),
 
+  // IA (Configurações · Provedor de IA): segredo que cifra a chave do provedor no volume.
+  // Vazio = um segredo é gerado em DATA_PATH/.secret na primeira vez (funciona, mas mora ao lado do que cifra).
+  APP_SECRET: z.string().min(16, 'APP_SECRET precisa de 16 caracteres ou mais').optional(),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(300_000).default(60_000),
+
   // Autenticação (login com Google pelo Firebase Authentication)
   AUTH_ENABLED: booleanFlag,
   FIREBASE_API_KEY: z.string().optional(),
@@ -153,6 +158,8 @@ const parsed = EnvSchema.safeParse({
   // variável em branco na stack = não definida (cai no padrão / desliga)
   ALLOWED_DOMAIN: pick('ALLOWED_DOMAIN'),
   PANEL_KEY: pick('PANEL_KEY'),
+  APP_SECRET: pick('APP_SECRET'),
+  AI_TIMEOUT_MS: pick('AI_TIMEOUT_MS'),
 });
 
 if (!parsed.success) {
@@ -231,6 +238,11 @@ export const appConfig = {
   },
 
   dataPath: env.DATA_PATH ? resolve(env.DATA_PATH) : join(SERVER_ROOT, 'data'),
+
+  ai: {
+    appSecret: env.APP_SECRET ?? null,
+    timeoutMs: env.AI_TIMEOUT_MS,
+  },
 
   auth: {
     mode: authMode,

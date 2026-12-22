@@ -16,6 +16,9 @@ import { productsRouter } from './modules/products/products.controller.js';
 import { reportsRouter } from './modules/reports/reports.controller.js';
 import { stockControlsRouter } from './modules/stock-controls/stock-controls.controller.js';
 import { usersRouter } from './modules/users/users.controller.js';
+import { screenAccessRouter } from './modules/access/screen-access.controller.js';
+import { aiRouter } from './modules/ai/ai.controller.js';
+import { insightsRouter } from './modules/insights/insights.controller.js';
 
 /**
  * Monta a aplicação sem abrir porta — `main.ts` sobe o servidor; os testes
@@ -33,7 +36,7 @@ export function createApp(): Express {
   // painel do HUBBI: sem a chave, nada passa (nem a tela); health fica aberto para o healthcheck
   app.use(hubbiPanelGate());
   app.use(compression());
-  app.use(express.json({ limit: '10kb' }));
+  app.use(express.json({ limit: '32kb' }));
 
   const api = express.Router();
   api.use('/health', healthRouter);
@@ -47,6 +50,9 @@ export function createApp(): Express {
   api.use('/products', productsRouter);
   api.use('/users', usersRouter);
   api.use('/audit-events', auditEventsRouter);
+  api.use('/screen-access', screenAccessRouter);
+  api.use('/insights', insightsRouter);
+  api.use('/ai', aiRouter);
   api.use(apiNotFoundHandler);
   app.use('/api/v1', api);
   app.use('/api', apiNotFoundHandler);

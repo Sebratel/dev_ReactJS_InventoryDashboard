@@ -21,12 +21,25 @@ export interface PageDefinition {
   live?: boolean;
   /** seção Gerencial: só existe para quem tem acesso */
   management?: boolean;
+  /**
+   * id da tela no controle de acesso (Configurações · Acesso por tela) — o
+   * mesmo de `server/src/modules/access/screens.ts`. Sem id = tela de todos
+   * (capa) ou decidida pelo papel (Configurações).
+   */
+  screen?: string;
 }
 
 export const COVER_PATH = '/capa';
 export const SETTINGS_PATH = '/configuracoes/controle-estoque';
 /** Tela só de administradores. */
 export const ADMIN_PATH = '/administracao';
+export const INSIGHTS_PATHS = {
+  overview: '/insights',
+  replenishment: '/insights/reposicao',
+  stagnant: '/insights/parado-e-curva-abc',
+  field: '/insights/campo-e-laboratorio',
+} as const;
+const INSIGHTS_SOURCES = ['stockBalances', 'purchaseRequests', 'stockControl', 'productPackings', 'patrimonyPackings', 'purchaseOrders'];
 
 export const FIELD_EQUIPMENT_PATHS = {
   summary: '/controle/equipamentos-campo',
@@ -39,44 +52,54 @@ const PATRIMONY_STATUS_SOURCES = ['patrimonyStatuses', 'senior'];
 
 export const PAGES: PageDefinition[] = [
   { path: COVER_PATH, label: 'Capa', title: 'Capa' },
+  { screen: 'insights', path: INSIGHTS_PATHS.overview, label: 'Visão geral', title: 'Insights e previsões · visão geral', sources: INSIGHTS_SOURCES },
+  { screen: 'insights', path: INSIGHTS_PATHS.replenishment, label: 'Reposição', title: 'Insights e previsões · o que vai faltar e quanto comprar', sources: INSIGHTS_SOURCES },
+  { screen: 'insights', path: INSIGHTS_PATHS.stagnant, label: 'Parado e curva ABC', title: 'Insights e previsões · estoque parado e curva ABC', sources: INSIGHTS_SOURCES },
   {
-    path: '/patrimonios/alerta-estoque',
+    screen: 'insights',
+    path: INSIGHTS_PATHS.field,
+    label: 'Campo e laboratório',
+    title: 'Insights e previsões · equipamentos para campo e laboratório',
+    sources: ['newFieldEquipment', 'usedFieldEquipment', 'labEvents', 'labBacklog'],
+  },
+  {
+    screen: 'alerta-patrimonios', path: '/patrimonios/alerta-estoque',
     label: 'Patrimônios',
     title: 'Alerta de estoque · Patrimônios',
     sources: ['stockBalances', 'purchaseRequests', 'stockControl', 'pendingPatrimonies', 'patrimonyPackingNotes'],
   },
   {
-    path: '/produtos/alerta-estoque',
+    screen: 'alerta-produtos', path: '/produtos/alerta-estoque',
     label: 'Produtos & Cabos',
     title: 'Alerta de estoque · Produtos & Cabos',
     sources: ['stockBalances', 'purchaseRequests', 'stockControl'],
   },
-  { path: '/patrimonios/status', label: 'Status dos patrimônios', title: 'Status dos patrimônios', sources: PATRIMONY_STATUS_SOURCES },
-  { path: '/patrimonios/romaneio', label: 'Patrimônios', title: 'Romaneio · Patrimônios', sources: ['patrimonyPackings', 'users'] },
-  { path: '/produtos/romaneio', label: 'Produtos & Cabos', title: 'Romaneio · Produtos & Cabos', sources: ['productPackings', 'users'] },
-  { path: '/patrimonios/alocacao', label: 'Patrimônios', title: 'Alocação · Patrimônios', sources: ['patrimonyAllocations'] },
-  { path: '/produtos/alocacao', label: 'Produtos & Cabos', title: 'Alocação · Produtos & Cabos', sources: ['productAllocations', 'users', 'stockControl'] },
-  { path: '/patrimonios/em-carga', label: 'Patrimônios', title: 'Em carga · Patrimônios', sources: ['chargedPatrimonies', 'users'] },
-  { path: '/produtos/em-carga', label: 'Produtos & Cabos', title: 'Em carga · Produtos & Cabos', sources: ['chargedProducts', 'users'] },
+  { screen: 'status-patrimonios', path: '/patrimonios/status', label: 'Status dos patrimônios', title: 'Status dos patrimônios', sources: PATRIMONY_STATUS_SOURCES },
+  { screen: 'romaneio-patrimonios', path: '/patrimonios/romaneio', label: 'Patrimônios', title: 'Romaneio · Patrimônios', sources: ['patrimonyPackings', 'users'] },
+  { screen: 'romaneio-produtos', path: '/produtos/romaneio', label: 'Produtos & Cabos', title: 'Romaneio · Produtos & Cabos', sources: ['productPackings', 'users'] },
+  { screen: 'alocacao-patrimonios', path: '/patrimonios/alocacao', label: 'Patrimônios', title: 'Alocação · Patrimônios', sources: ['patrimonyAllocations'] },
+  { screen: 'alocacao-produtos', path: '/produtos/alocacao', label: 'Produtos & Cabos', title: 'Alocação · Produtos & Cabos', sources: ['productAllocations', 'users', 'stockControl'] },
+  { screen: 'carga-patrimonios', path: '/patrimonios/em-carga', label: 'Patrimônios', title: 'Em carga · Patrimônios', sources: ['chargedPatrimonies', 'users'] },
+  { screen: 'carga-produtos', path: '/produtos/em-carga', label: 'Produtos & Cabos', title: 'Em carga · Produtos & Cabos', sources: ['chargedProducts', 'users'] },
   {
-    path: '/compras/lancamento-e-saldos',
+    screen: 'compras', path: '/compras/lancamento-e-saldos',
     label: 'Compras',
     title: 'Compras · lançamento e saldos',
     sources: ['itemBalances', 'purchaseOrders'],
     live: true,
   },
-  { path: FIELD_EQUIPMENT_PATHS.summary, label: 'Resumo', title: 'Equipamentos para campo · resumo', sources: FIELD_EQUIPMENT_SOURCES },
-  { path: FIELD_EQUIPMENT_PATHS.daily, label: 'Dia a dia', title: 'Equipamentos para campo · dia a dia', sources: FIELD_EQUIPMENT_SOURCES },
-  { path: FIELD_EQUIPMENT_PATHS.packings, label: 'Romaneios', title: 'Equipamentos para campo · romaneios', sources: FIELD_EQUIPMENT_SOURCES },
-  { path: '/laboratorio/entrada-saida', label: 'Laboratório', title: 'Laboratório · entrada e saída', sources: ['labEvents', 'labBacklog'] },
-  { path: '/gerencial/objetos-criados', label: 'Objetos criados', title: 'Gerencial · objetos criados', sources: ['createdObjects'], management: true },
-  { path: '/gerencial/consumo-flat', label: 'Consumo de flat', title: 'Gerencial · consumo de flat (metros)', sources: ['flatConsumption'], management: true },
-  { path: '/gerencial/movimentacoes-zte', label: 'Movimentações ZTE', title: 'Gerencial · movimentações ZTE', sources: ['zteDispatches', 'zteReturns'], management: true },
-  { path: '/gerencial/zte-usados', label: 'ZTE usados', title: 'Gerencial · ZTE usados por origem', sources: ['zteReturns'], management: true },
-  { path: '/gerencial/equipamentos-obsoletos', label: 'Equip. obsoletos', title: 'Gerencial · equipamentos obsoletos', sources: ['obsoleteEquipment'], management: true },
-  { path: '/gerencial/produtividade-almox', label: 'Produtividade almox', title: 'Gerencial · produtividade do almoxarifado', sources: ['packingProductivity'], management: true },
-  { path: SETTINGS_PATH, label: 'Controle de estoque', title: 'Configuração · controle de estoque', sources: ['stockControl', 'stockBalances'] },
-  { path: ADMIN_PATH, label: 'Administração', title: 'Administração · usuários, permissões e log' },
+  { screen: 'equipamentos-campo', path: FIELD_EQUIPMENT_PATHS.summary, label: 'Resumo', title: 'Equipamentos para campo · resumo', sources: FIELD_EQUIPMENT_SOURCES },
+  { screen: 'equipamentos-campo', path: FIELD_EQUIPMENT_PATHS.daily, label: 'Dia a dia', title: 'Equipamentos para campo · dia a dia', sources: FIELD_EQUIPMENT_SOURCES },
+  { screen: 'equipamentos-campo', path: FIELD_EQUIPMENT_PATHS.packings, label: 'Romaneios', title: 'Equipamentos para campo · romaneios', sources: FIELD_EQUIPMENT_SOURCES },
+  { screen: 'laboratorio', path: '/laboratorio/entrada-saida', label: 'Laboratório', title: 'Laboratório · entrada e saída', sources: ['labEvents', 'labBacklog'] },
+  { screen: 'gerencial-objetos', path: '/gerencial/objetos-criados', label: 'Objetos criados', title: 'Gerencial · objetos criados', sources: ['createdObjects'], management: true },
+  { screen: 'gerencial-flat', path: '/gerencial/consumo-flat', label: 'Consumo de flat', title: 'Gerencial · consumo de flat (metros)', sources: ['flatConsumption'], management: true },
+  { screen: 'gerencial-zte', path: '/gerencial/movimentacoes-zte', label: 'Movimentações ZTE', title: 'Gerencial · movimentações ZTE', sources: ['zteDispatches', 'zteReturns'], management: true },
+  { screen: 'gerencial-zte-usados', path: '/gerencial/zte-usados', label: 'ZTE usados', title: 'Gerencial · ZTE usados por origem', sources: ['zteReturns'], management: true },
+  { screen: 'gerencial-obsoletos', path: '/gerencial/equipamentos-obsoletos', label: 'Equip. obsoletos', title: 'Gerencial · equipamentos obsoletos', sources: ['obsoleteEquipment'], management: true },
+  { screen: 'gerencial-produtividade', path: '/gerencial/produtividade-almox', label: 'Produtividade almox', title: 'Gerencial · produtividade do almoxarifado', sources: ['packingProductivity'], management: true },
+  { screen: 'controle-estoque', path: SETTINGS_PATH, label: 'Controle de estoque', title: 'Configuração · controle de estoque', sources: ['stockControl', 'stockBalances'] },
+  { path: ADMIN_PATH, label: 'Configurações', title: 'Configurações · usuários, acesso por tela, IA e log' },
 ];
 
 export const PAGE_BY_PATH = new Map(PAGES.map((p) => [p.path, p]));
@@ -94,6 +117,12 @@ export interface NavTab {
 
 export const NAV_TABS: readonly NavTab[] = [
   { key: 'capa', label: 'Capa', paths: [COVER_PATH] },
+  {
+    key: 'insights',
+    label: 'Insights e previsões',
+    paths: [INSIGHTS_PATHS.overview, INSIGHTS_PATHS.replenishment, INSIGHTS_PATHS.stagnant, INSIGHTS_PATHS.field],
+    shareFilters: true,
+  },
   { key: 'alerta', label: 'Alerta de estoque', paths: ['/patrimonios/alerta-estoque', '/produtos/alerta-estoque'] },
   { key: 'status', label: 'Status dos patrimônios', paths: ['/patrimonios/status'] },
   { key: 'romaneio', label: 'Romaneio', paths: ['/patrimonios/romaneio', '/produtos/romaneio'] },
@@ -125,12 +154,28 @@ export const tabOf = (pathname: string): NavTab | undefined => NAV_TABS.find((t)
  * (em Romaneio · Produtos, a aba Alocação abre Alocação · Produtos); senão, a
  * primeira tela da aba.
  */
-export function tabTarget(tab: NavTab, pathname: string): string {
+export function tabTarget(tab: NavTab, pathname: string, canSee: (path: string) => boolean = () => true): string {
+  const paths = tab.paths.filter(canSee);
   const current = tabOf(pathname);
   const label = PAGE_BY_PATH.get(pathname)?.label;
   if (current && current !== tab && label) {
-    const sibling = tab.paths.find((p) => PAGE_BY_PATH.get(p)?.label === label);
+    const sibling = paths.find((p) => PAGE_BY_PATH.get(p)?.label === label);
     if (sibling) return sibling;
   }
-  return tab.paths[0] ?? COVER_PATH;
+  return paths[0] ?? COVER_PATH;
+}
+
+/**
+ * A pessoa vê esta tela? Tela sem id de acesso é de todos (capa) ou decidida
+ * pelo papel (Configurações); as do Gerencial exigem também o acesso ao
+ * Gerencial. Quem decide de verdade é o servidor — isto só esconde o que ele
+ * recusaria.
+ */
+export function canSeePage(path: string, access: { screens: readonly string[] | undefined; hasManagement: boolean }): boolean {
+  const page = PAGE_BY_PATH.get(path);
+  if (!page) return true;
+  if (page.management && !access.hasManagement) return false;
+  if (!page.screen) return true;
+  // servidor antigo (sem a lista): tudo liberado, como era
+  return !access.screens || access.screens.includes(page.screen);
 }
