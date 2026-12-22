@@ -367,3 +367,34 @@ export const DEFAULT_PRODUCTIVITY_STAFF = [
 
 /** Os tipos de evento, na ordem da legenda e da matriz. */
 export const LAB_EVENT_TYPES = ['ENTRADA', 'SAIDA', 'RMA', 'DESCARTE INTERNO'] as const;
+
+// ------------------------------------------------------------------ insights e previsões
+
+/**
+ * Parâmetros de reposição da tela de Insights e previsões. Ficam aqui porque
+ * são decisão de negócio, não de código: trocar o nível de serviço muda o
+ * estoque de segurança de todos os itens.
+ */
+export const REPLENISHMENT = {
+  /** z de 95% dos ciclos sem ruptura */
+  serviceZ: 1.65,
+  serviceLevelLabel: '95%',
+  /** prazo de entrega quando o item não tem lead time no controle de estoque */
+  defaultLeadTimeDays: 30,
+  /** intervalo entre duas compras do mesmo item (o pedido sugerido cobre um ciclo) */
+  reviewDays: 30,
+  /** sem saída há mais que isto = estoque parado */
+  stagnantDays: 180,
+  /** cobertura acima disto = excesso */
+  excessCoverageDays: 180,
+  /** semanas de história usadas para a taxa de saída e a classificação */
+  weeks: 26,
+} as const;
+
+/**
+ * Contas que NÃO são consumo: almoxarifados, contas-local, laboratório,
+ * sucata, pendentes e o próprio time do almoxarifado. Romaneio para elas é
+ * transferência entre estoques, não demanda — contar como demanda inflaria a
+ * previsão dos itens que só trocam de prateleira.
+ */
+export const INTERNAL_ACCOUNT_PATTERN = /^(A\s*\.|ATIVOS\b|ESTOQUE\b|PATRIM[OÔ]NIOS PENDENTES|PRODUTOS PENDENTES|EQUIPAMENTOS (MANUTEN|PENDENTES)|CONSERTO|LABORAT|RMA\b|ALMOXARIFADO)/i;

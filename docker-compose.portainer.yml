@@ -11,14 +11,14 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        APP_VERSION: ${APP_VERSION:-1.5.0}
+        APP_VERSION: ${APP_VERSION:-1.6.0}
     # a versão vai na tag da imagem: o Portainer mostra qual versão está no ar
-    image: inventory-dashboard:${APP_VERSION:-1.5.0}
+    image: inventory-dashboard:${APP_VERSION:-1.6.0}
     # a imagem é construída aqui, não baixada de registro: sem isto o "Re-pull
     # image" do Portainer tenta o Docker Hub e o redeploy falha
     pull_policy: build
     labels:
-      org.opencontainers.image.version: ${APP_VERSION:-1.5.0}
+      org.opencontainers.image.version: ${APP_VERSION:-1.6.0}
     restart: unless-stopped
     # Frontend / Web UI (3000–3099): 3012 em staging e em produção (planilha de portas).
     # Painel do HUBBI: WEB_BIND=172.17.0.1 publica só na ponte do Docker. O HUBBI, no mesmo
@@ -73,6 +73,12 @@ services:
       # admin(s) de fábrica: só valem enquanto não houver nenhum admin salvo
       # (instalação nova); depois, permissões são dadas na tela de Administração
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+
+      # ---- IA dos Insights (opcional; o provedor e a chave são cadastrados na tela de Configurações) ----
+      # Segredo que cifra a chave do provedor (mín. 16 caracteres). Vazio = gerado em DATA_PATH/.secret,
+      # ao lado da chave cifrada; trocar depois exige cadastrar a chave de novo.
+      APP_SECRET: ${APP_SECRET:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-60000}
 
       # ---- cadência (em staging, mais espaçada: ver README, "Deploy") ----
       REFRESH_INTERVAL_MS: ${REFRESH_INTERVAL_MS:-3600000}

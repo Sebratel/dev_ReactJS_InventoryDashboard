@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COVER_PATH, NAV_TABS, PAGE_BY_PATH, tabOf, tabTarget } from './pages';
+import { ADMIN_PATH, COVER_PATH, INSIGHTS_PATHS, NAV_TABS, PAGE_BY_PATH, canSeePage, tabOf, tabTarget } from './pages';
 
 const tab = (key: string) => {
   const found = NAV_TABS.find((t) => t.key === key);
@@ -33,5 +33,32 @@ describe('navegação em uma linha', () => {
     expect(tabTarget(tab('romaneio'), '/compras/lancamento-e-saldos')).toBe('/patrimonios/romaneio');
     expect(tabTarget(tab('gerencial'), '/capa')).toBe('/gerencial/objetos-criados');
     expect(tabTarget(tab('campo'), '/produtos/alerta-estoque')).toBe('/controle/equipamentos-campo');
+  });
+});
+
+describe('acesso por tela', () => {
+  const all = { screens: undefined, hasManagement: true };
+
+  it('a aba Insights vem logo depois da Capa, com as 4 visões da tela insights', () => {
+    expect(NAV_TABS[1]?.key).toBe('insights');
+    expect(Object.values(INSIGHTS_PATHS).every((p) => PAGE_BY_PATH.get(p)?.screen === 'insights')).toBe(true);
+  });
+
+  it('servidor antigo (sem a lista de telas) libera tudo, menos o Gerencial sem acesso', () => {
+    expect(canSeePage(INSIGHTS_PATHS.overview, all)).toBe(true);
+    expect(canSeePage('/gerencial/consumo-flat', { screens: undefined, hasManagement: false })).toBe(false);
+  });
+
+  it('com a lista, só as telas dela; Capa e Configurações não dependem da lista', () => {
+    const access = { screens: ['alerta-produtos'], hasManagement: false };
+    expect(canSeePage(INSIGHTS_PATHS.replenishment, access)).toBe(false);
+    expect(canSeePage(COVER_PATH, access)).toBe(true);
+    expect(canSeePage(ADMIN_PATH, access)).toBe(true);
+  });
+
+  it('a aba leva à primeira tela visível; sem nenhuma, à Capa', () => {
+    const insights = tab('insights');
+    expect(tabTarget(insights, COVER_PATH, (p) => p !== INSIGHTS_PATHS.overview)).toBe(INSIGHTS_PATHS.replenishment);
+    expect(tabTarget(insights, COVER_PATH, () => false)).toBe(COVER_PATH);
   });
 });

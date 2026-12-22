@@ -6,6 +6,7 @@ import { sendOk } from '../../common/http/api-response.js';
 import { cacheKey, getCached, setCached } from '../../common/http/response-cache.js';
 import { writeRateLimit } from '../../common/middlewares/security.middleware.js';
 import { getModel } from '../../model/model.store.js';
+import { requireReportScreen } from '../access/screen-access.service.js';
 import type { DataModel } from '../../model/model.types.js';
 import {
   buildCreatedObjectsReport, buildFlatConsumptionReport, buildObsoleteEquipmentReport, buildProductivityReport,
@@ -35,12 +36,12 @@ function respond<T>(res: Response, route: string, build: (model: DataModel, toda
   sendOk(res, data, { modelVersion: model.version, builtAt: model.builtAt });
 }
 
-managementReportsRouter.get('/created-objects', (_req, res) => respond(res, 'created-objects', buildCreatedObjectsReport));
-managementReportsRouter.get('/flat-consumption', (_req, res) => respond(res, 'flat-consumption', buildFlatConsumptionReport));
-managementReportsRouter.get('/zte-movements', (_req, res) => respond(res, 'zte-movements', buildZteMovementsReport));
-managementReportsRouter.get('/zte-used', (_req, res) => respond(res, 'zte-used', buildZteUsedReport));
-managementReportsRouter.get('/obsolete-equipment', (_req, res) => respond(res, 'obsolete-equipment', buildObsoleteEquipmentReport));
-managementReportsRouter.get('/warehouse-productivity', (_req: Request, res) => {
+managementReportsRouter.get('/created-objects', requireReportScreen('created-objects'), (_req, res) => respond(res, 'created-objects', buildCreatedObjectsReport));
+managementReportsRouter.get('/flat-consumption', requireReportScreen('flat-consumption'), (_req, res) => respond(res, 'flat-consumption', buildFlatConsumptionReport));
+managementReportsRouter.get('/zte-movements', requireReportScreen('zte-movements'), (_req, res) => respond(res, 'zte-movements', buildZteMovementsReport));
+managementReportsRouter.get('/zte-used', requireReportScreen('zte-used'), (_req, res) => respond(res, 'zte-used', buildZteUsedReport));
+managementReportsRouter.get('/obsolete-equipment', requireReportScreen('obsolete-equipment'), (_req, res) => respond(res, 'obsolete-equipment', buildObsoleteEquipmentReport));
+managementReportsRouter.get('/warehouse-productivity', requireReportScreen('warehouse-productivity'), (_req: Request, res) => {
   // a lista é editável: ela entra na chave, e uma alteração vale na hora
   const staff = getProductivityStaffNames();
   respond(res, `warehouse-productivity:${staff.join('|')}`, (model, today) => buildProductivityReport(model, staff, today));
