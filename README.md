@@ -28,13 +28,14 @@ vão direto ao banco, sem camada intermediária — ver [Carga e impacto no banc
 |---|---|---|
 | Capa | CAPA | situação das fontes |
 | Produtos · Alerta de estoque | PRODUTOS - ALERTA ESTOQUE | Saldo Voalle, cadastro de controle de estoque, Pedidos Compra |
-| Patrimônios · Alerta de estoque | PATRIMÔNIOS - ALERTA DE ESTOQUE | idem + Status Real Patrimônio, Base Senior, Objetos Pendentes, Notas Romaneio |
+| Patrimônios · Alerta de estoque | PATRIMÔNIOS - ALERTA DE ESTOQUE (saldo, pendentes e histórico) | idem + Objetos Pendentes, Notas Romaneio |
+| Status dos patrimônios | PATRIMÔNIOS - ALERTA DE ESTOQUE (bloco "status real") | Status Real Patrimônio, Base Senior |
 | Patrimônios · Romaneio | PATRIMÔNIOS - ROMANEIO | Romaneio de Patrimônios, Usuários |
 | Patrimônios · Alocação | PATRIMÔNIOS - ALOCAÇÃO | Consumo Patrimônios |
 | Produtos & Cabos · Romaneio | PRODUTOS & CABOS - ROMANEIO | Romaneio Produtos/Cabos, Usuários |
 | Produtos & Cabos · Alocação | PRODUTOS & CABOS - ALOCAÇÃO | Consumo Produtos, cadastro de controle de estoque, Usuários |
 | Compras · Lançamento e saldos | RECEBIMENTO (do Power BI "CMP - Lançamento e Saldos") | Produtos, Pedido de Compra — **a cada minuto** |
-| Controle · Equipamentos para campo | Movimentação Equipamentos (do Power BI "CTR - Movimentação Equipamentos para Campo") | PRIMEIRO VÍNCULO, ÚLTIMO VÍNCULO |
+| Equipamentos para campo · Resumo, Dia a dia, Romaneios | Movimentação Equipamentos (do Power BI "CTR - Movimentação Equipamentos para Campo") | PRIMEIRO VÍNCULO, ÚLTIMO VÍNCULO |
 | Laboratório · Entrada e saída | Entrada/ Saída Laboratório (do Power BI "LAB - Produtividade Laboratório") | general, backlog |
 | Patrimônios · Em carga | SALDO PATRIMÔNIO (do Power BI "LOG - Objetos em Carga") | DASH_ATUAL_TECNICOS, Usuários |
 | Produtos & Cabos · Em carga | SALDO PRODUTO (do Power BI "LOG - Objetos em Carga") | DASH_ATUAL_CONSUMOS, Usuários |
@@ -48,10 +49,19 @@ vão direto ao banco, sem camada intermediária — ver [Carga e impacto no banc
 
 **Fora desta versão, por decisão:** "Requisições almoxarifado" e "Desconto ferramental".
 
-**Navegação:** as abas ficam **recolhidas numa linha** — a do grupo da tela aberta
-(ex.: Patrimônios › alerta, romaneio, alocação, em carga). O botão **Mais telas** abre os
-outros grupos por cima do conteúdo (a página não pula) e o painel se fecha ao escolher
-uma tela, ao clicar fora ou com Esc (`web/src/components/layout/PageNav.tsx`).
+**Navegação** (padrão das dashboards, desde 1.5.0): **uma linha de abas por assunto**,
+com a Capa primeiro — Capa, Alerta de estoque, Status dos patrimônios, Romaneio,
+Alocação, Em carga, Compras, Equipamentos para campo, Laboratório e Gerencial (este só
+para quem tem acesso). Controle de estoque e Administração ficam no fim da linha. Quando
+o assunto tem mais de uma tela (Patrimônios x Produtos & Cabos, Resumo x Dia a dia x
+Romaneios, as seis do Gerencial), a troca fica no começo da barra de filtros; a aba
+leva à tela irmã da aberta (de Produtos · Romaneio, "Alocação" abre Produtos · Alocação).
+Código em `web/src/components/layout/pages.ts` e `PageNav.tsx`.
+
+**Nomes de filtro iguais em todas as telas:** Código, Item, Categoria, Base, Responsável,
+Colaborador ativo?, Nota fiscal… Os filtros "Ativo?" e "Deletado?" do cadastro (produto e
+patrimônio) saíram da tela em 1.5.0; o servidor ainda os aceita, então um link antigo
+com eles continua filtrando.
 
 ## Arquitetura
 
@@ -330,9 +340,10 @@ topo e um cartão na capa.
 ## Controle · Equipamentos para campo
 
 Migração da página **Movimentação Equipamentos** do Power BI **"CTR - Movimentação
-Equipamentos para Campo"** (o `.pbip` não é versionado). Aba **Controle · Equipamentos para
-campo** na linha "Outras áreas" do topo e um cartão na capa, ao lado do de Compras. Atualiza de hora em hora,
-junto com a carga das outras telas.
+Equipamentos para Campo"** (o `.pbip` não é versionado). Aba **Equipamentos para campo**,
+com três telas que dividem o mesmo filtro: **Resumo** (números, por data e por tipo, novos
+e usados por mês), **Dia a dia** (as duas matrizes por dia do mês) e **Romaneios** (as duas
+tabelas detalhadas com CSV). Atualiza de hora em hora, junto com a carga das outras telas.
 
 - **O que conta:** ONUs e roteadores dos 9 modelos acompanhados
   (`FIELD_EQUIPMENT_MODELS` em `server/src/model/business-rules.ts` — modelo novo
@@ -341,19 +352,21 @@ junto com a carga das outras telas.
     inteiro (um patrimônio que saiu em 2023 não é novo em 2025).
   - **Usado:** cada saída para "A.ALMOXARIFADO" depois de o patrimônio ter passado
     pelo laboratório (cancelamento ou manutenção).
-- **Filtros:** ano, mês, período (data inicial e final) e equipamento — o slicer
-  "DATA DE ENVIO" (ano > mês > dia) e o "EQUIPAMENTOS" do relatório. A tela abre no
-  **ano corrente**, como o relatório (que salvava 2026); limpar o filtro mostra todos os anos.
-- **Visuais:** quantidade por ano > mês > dia (novos, usados e total), pizza novos x
-  usados, quantidade por ano > modelo, novos por modelo e mês, usados por modelo e
-  romaneio por mês, os dois relatórios "dia a dia" (dia do mês nas colunas) e as duas
-  tabelas detalhadas com CSV. As matrizes abrem **recolhidas**, como no Power BI: o
-  **+** abre um nível, e os botões do cabeçalho abrem ou recolhem tudo.
+- **Filtros:** **Data de envio** (período, com os atalhos de sempre) e **Equipamento**. A
+  tela abre de 01/01 do ano corrente até hoje, e o período aparece preenchido na barra;
+  limpar mostra tudo. Os antigos ano e mês saíram da barra (eram o mesmo corte que o
+  período), mas o servidor ainda os aceita em link antigo.
+- **Visuais:** números (enviados, novos, usados e a participação), quantidade por ano >
+  mês > dia, quantidade por ano > modelo, novos e usados por modelo e mês, os dois
+  relatórios "dia a dia" (dia do mês nas colunas) e as duas tabelas detalhadas com CSV.
+  As matrizes abrem **recolhidas**, como no Power BI: o **+** abre um nível, e os botões
+  do cabeçalho abrem ou recolhem tudo.
 - **Como no relatório:** as colunas de mês e de dia das matrizes não separam o ano (com
-  2025 e 2026 marcados, março soma os dois anos); os dois visuais de usados por mês e
-  dia a dia mostram **7 dos 9 modelos** (o filtro do visual no Power BI deixa de fora
-  o F670L RE3023 e o mesh H3601PE), enquanto a pizza, as tabelas por data e por tipo e
-  o detalhe mostram os 9.
+  2025 e 2026 marcados, março soma os dois anos).
+- **Diferente do relatório (1.5.0):** os visuais de usados por mês e dia a dia contam os
+  **9 modelos**, como os números e o detalhe. O filtro do visual no Power BI deixava de
+  fora o F670L RE3023 e o mesh H3601PE, e a mesma tela mostrava dois totais de usados
+  (ex.: 14.389 x 14.320).
 
 ## Laboratório · Entrada e saída
 
@@ -424,25 +437,27 @@ que chegou a ser migrado em 04/11/2026, foi trocado por este).
 
 ## Gerencial (acesso restrito)
 
-Migração do Power BI **"LOG - Gerencial"** (o `.pbip` não é versionado): seis telas numa
-linha própria de abas, entre **Produtos & Cabos** e **Outras áreas**, e um bloco de cartões
-na capa. Atualiza de hora em hora (seis consultas novas, de 0,1 s a ~16 s cada).
+Migração do Power BI **"LOG - Gerencial"** (o `.pbip` não é versionado): aba **Gerencial**,
+com as seis telas trocadas no começo da barra de filtros. Atualiza de hora em hora (seis
+consultas novas, de 0,1 s a ~16 s cada).
 
 - **Acesso:** só quem um administrador liberou na [Administração](#administração)
-  (coluna **Gerencial**) e os próprios administradores. Para os outros a linha de abas, os
-  cartões da capa e as rotas nem aparecem, as fontes da seção somem de `/data-sources`, e
+  (coluna **Gerencial**) e os próprios administradores. Para os outros a aba e as rotas
+  nem aparecem, as fontes da seção somem de `/data-sources`, e
   o servidor recusa as consultas com **403** (`AUTH_MANAGEMENT_FORBIDDEN`). Rotas em
   `/api/v1/management-reports/*`. A troca de acesso vale sem recarregar a página: a tela
   relê a permissão (`/auth/me`) ao voltar para a aba (no máximo uma vez por minuto) e na
   hora em que o servidor recusa algo — quem perde o acesso com uma tela gerencial aberta
-  volta para a capa, já sem o bloco.
+  volta para a capa, já sem a aba.
 - **Cinco telas de comparação** (objetos criados, consumo de flat, movimentações ZTE, ZTE
-  usados, equipamentos obsoletos), no desenho do Power BI: mês, mês x mesmo mês do ano
-  anterior e ano em cima; trimestre e trimestre x ano anterior embaixo; e o histórico mês
-  a mês. Mês e trimestre são os últimos **fechados**; o ano corrente vai até hoje e é
-  comparado com o ano anterior inteiro (as colunas DAX `MES_ATUAL_ANTERIOR`,
-  `TRIMESTRE_ATUAL_ANTERIOR`, `ANO_ATUAL_ANTERIOR`... do `Calendario`). A variação de cada
-  gráfico fica no cabeçalho dele.
+  usados, equipamentos obsoletos): cinco cartões com **anterior → atual e a variação**
+  (mês contra o anterior, mês contra o mesmo do ano passado, trimestre contra o anterior,
+  trimestre contra o mesmo do ano passado, ano contra o anterior) e, embaixo, o histórico
+  mês a mês. Desde 1.5.0 os cartões substituem os cinco gráficos de duas colunas do Power
+  BI — dois números pedem número, não gráfico. Mês e trimestre são os últimos
+  **fechados**; o ano corrente vai até hoje e é comparado com o ano anterior inteiro (as
+  colunas DAX `MES_ATUAL_ANTERIOR`, `TRIMESTRE_ATUAL_ANTERIOR`, `ANO_ATUAL_ANTERIOR`... do
+  `Calendario`).
   - **Objetos criados:** ocorrências "Criação do Objeto" (desde 2022).
   - **Consumo de flat:** metros do cabo 00069 entregues pela equipe do almoxarifado
     (`FLAT_SUPPLIERS`), sem almoxarifados, ferramentas, sucata e RMA como recebedor.
@@ -621,7 +636,9 @@ tela mostra. Quem comparar lado a lado vai encontrar estas diferenças:
     de romaneios está no resumo da própria tela. Encontrado em 04/11/2026, ao conferir
     as agregações de todos os relatórios.
 22. **Alerta de estoque · filtros "Ativo?" e "Deletado?"** (05/11/2026, pedido da área) —
-    não existiam no Power BI; valem também para o CSV.
+    não existiam no Power BI; valem também para o CSV. **Saíram da barra em 1.5.0**
+    (padrão das dashboards, revisão de 22/12/2026); o servidor continua aceitando, então
+    link antigo com eles ainda filtra. O texto abaixo descreve o critério.
     - **Produtos:** na barra do saldo, pelo cadastro do PRODUTO no Voalle
       (`service_products.active` e `.deleted`). A view de saldo já não traz produto
       deletado, então hoje o "Deletado?" só lista "Não".
@@ -655,6 +672,12 @@ tela mostra. Quem comparar lado a lado vai encontrar estas diferenças:
     (`CONSUMPTION_SINCE` e `PATRIMONY_NOTES_SINCE`, agora `2026-01-01`). As telas de
     alocação e o histórico de romaneios do alerta de patrimônios não mostram mais 2024 e
     2025; para voltar, basta mudar as duas variáveis na stack.
+29. **Alerta de estoque · ordem e coluna de pedido** (1.5.0) — a tabela abre com o que
+    está em **MÍNIMO**, depois **ALERTA**, e só então o resto (dentro de cada grupo, a
+    ordem de antes: produtos pela descrição, patrimônios pelas unidades). No Power BI quem
+    estava acima do alerta aparecia no meio dos que pedem compra. A coluna do status de
+    compra passou a se chamar **STATUS DO PEDIDO**, para não confundir com o status do
+    estoque.
 
 ## Segurança
 

@@ -1,119 +1,136 @@
 import { Link } from 'react-router-dom';
-import {
-  AREA_GROUPS, COVER_PATH, MANAGEMENT_GROUP, PAGE_BY_PATH, PAGES, REPORT_GROUPS, type PageDefinition,
-} from '../../components/layout/pages';
-import { Icon } from '../../components/ui/Icon';
+import { PANEL_NAME } from '../../components/layout/TopBar';
 import { Banner } from '../../components/ui/States';
 import { useSession } from '../../context/SessionContext';
 import { useDataSources } from '../../hooks/useDataSources';
 import type { DataSourcesState } from '../../services/types';
-import { freshnessOf } from './freshness';
+import { cadenceLabel } from '../../utils/dataState';
+import { int, labelInstant, timeAgo } from '../../utils/format';
+import { publicAsset } from '../../utils/panelPath';
 
-const DASHBOARD_NAME = 'Estoque Sebratel';
+const SUBTITLE = 'Estoque, compras, romaneios, alocações e laboratório — direto do Voalle';
 
-const SCREENS = PAGES.filter((p) => p.path !== COVER_PATH);
-/**
- * Duas colunas: patrimônios à esquerda, produtos & cabos à direita, na mesma
- * ordem (alerta, romaneio, alocação) — cada linha compara a mesma tela.
- * A ordem aqui é a do DOM; o CSS preenche coluna por coluna.
- */
-const REPORTS = REPORT_GROUPS.flatMap((g) => g.paths)
-  .map((path) => PAGE_BY_PATH.get(path))
-  .filter((p): p is PageDefinition => p !== undefined);
-/** Compras e Controle: áreas próprias, abaixo das duas colunas (grade igual, cartões da mesma largura). */
-const AREAS = AREA_GROUPS.flatMap((g) => g.paths)
-  .map((path) => PAGE_BY_PATH.get(path))
-  .filter((p): p is PageDefinition => p !== undefined);
-const SETTINGS = SCREENS.filter((p) => p.isSetting);
-/** Seção Gerencial: o bloco só aparece para quem tem acesso. */
-const MANAGEMENT = MANAGEMENT_GROUP.paths
-  .map((path) => PAGE_BY_PATH.get(path))
-  .filter((p): p is PageDefinition => p !== undefined);
+/** Cada item é uma decisão que o painel apoia. */
+const OBJECTIVES = [
+  'Repor a tempo: o que está no mínimo ou em alerta em cada base, e o que já tem pedido de compra a caminho;',
+  'Saber onde está cada patrimônio: status real no Voalle, responsável e equipe;',
+  'Acompanhar o que o almoxarifado envia em romaneio e o consumo médio de cada item;',
+  'Rastrear o que foi alocado em protocolo e o que está em carga com cada pessoa;',
+  'Acompanhar os equipamentos enviados a campo e o que entra e sai do laboratório.',
+];
 
-function ScreenCard({ page, state }: { page: PageDefinition; state: DataSourcesState | undefined }) {
-  const fresh = freshnessOf(page, state);
-  return (
-    <Link to={page.path} className={`tela-card${page.isSetting ? ' tela-config' : ''}`}>
-      <span className="tela-icone"><Icon name={page.icon ?? 'grade'} size={17} /></span>
-      <span className="tela-txt">
-        <b>{page.label}</b>
-        {page.description && <span>{page.description}</span>}
-        <small className={`tela-dado dado-${fresh.tone}`} title={fresh.title}>
-          <Icon name={fresh.tone === 'error' ? 'alerta' : 'relogio'} size={11} /> {fresh.text}
-        </small>
-      </span>
-      <Icon name="direita" size={15} className="tela-seta" />
-    </Link>
-  );
+/** O nome EXATO que aparece nos cartões das telas + a definição em uma linha. */
+const INDICATORS: [string, string][] = [
+  ['Itens no mínimo', 'item × base com saldo igual ou abaixo do mínimo do cadastro de controle de estoque.'],
+  ['Itens em alerta', 'saldo acima do mínimo e até o nível de alerta do cadastro.'],
+  ['Disponíveis', 'saldo dos patrimônios com os filtros da tela, contado uma vez por item e base (o pedido de compra não repete o saldo).'],
+  ['Pendente / à patrimoniar', 'unidades compradas em nota que ainda não viraram patrimônio, em todas as bases.'],
+  ['Consumo médio', 'total enviado em romaneio ÷ meses com movimento no período filtrado.'],
+  ['Média 3 meses', 'média dos três meses fechados anteriores a hoje; não muda com o filtro de período.'],
+  ['Valor total (Em carga)', 'patrimônios: valor de compra, uma vez por patrimônio; produtos: quantidade × preço unitário.'],
+  ['No laboratório', 'patrimônios que entraram no laboratório e ainda não têm saída registrada.'],
+];
+
+/** Os três números do selo: tamanho do que o painel acompanha e frescor do dado. */
+function sealOf(state: DataSourcesState | undefined): [string, string][] {
+  const rowsOf = (key: string) => state?.sources.find((s) => s.key === key)?.rows ?? null;
+  const patrimonies = rowsOf('patrimonyStatuses');
+  const controlled = rowsOf('stockControl');
+  return [
+    [patrimonies === null ? '—' : int(patrimonies), 'patrimônios no Voalle'],
+    [controlled === null ? '—' : int(controlled), 'itens com mínimo e alerta'],
+    [state?.dataAsOf ? timeAgo(state.dataAsOf) : '—', 'última leitura'],
+  ];
 }
 
 /**
- * CAPA — boas-vindas com as telas do painel, cada uma com a hora do dado.
- * O nome do painel fica no topo vinho (TopBar, variante da capa).
+ * CAPA — padrão dos dashboards Sebratel (igual à do COM · Gestão Comercial):
+ * faixa vinho com o nome e o selo de três números; os blocos Objetivo,
+ * Atualização dos dados e Indicadores; rodapé de contato. As telas ficam nas
+ * abas do topo.
  */
 export default function CoverPage() {
-  const { user, config, hasManagement } = useSession();
-  const { data: sources } = useDataSources();
-  // sem login o "usuário" é fictício ("Modo sem autenticação"): melhor não cumprimentá-lo pelo nome
-  const firstName = config?.enabled ? (user?.name ?? '').trim().split(/\s+/)[0] : '';
+  const { user } = useSession();
+  const { data: state } = useDataSources();
   const canEdit = user?.role === 'ADMIN' || user?.role === 'EDITOR';
+  const sources = [...(state?.sources ?? [])].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
 
   return (
-    <main className="page sem-filtros capa-pagina">
-      <section className="boas-vindas" aria-labelledby="boas-vindas-titulo">
-        <div className="bv-texto">
-          <span className="bv-selo"><Icon name="brilho" size={11} /> Boas-vindas</span>
-          <h2 id="boas-vindas-titulo">{firstName ? `Olá, ${firstName}!` : 'Olá!'}</h2>
-          <p className="bv-onde">Você está em <b>{DASHBOARD_NAME}</b>.</p>
-          <p className="bv-intro">
-            Aqui você acompanha o saldo de estoque, os pedidos de compra, o que o almoxarifado envia em romaneio, o
-            que é alocado em protocolo, o que está em carga com cada pessoa, os equipamentos enviados a campo e o que entra e sai do laboratório.
-            Escolha uma das telas para começar.
-          </p>
-          {canEdit && (
-            <p className="bv-nota">
-              Você pode alterar mínimo, alerta e situação dos produtos em{' '}
-              <Link to="/configuracoes/controle-estoque">Configuração · Controle de estoque</Link>.
-            </p>
-          )}
+    <main className="page sem-filtros">
+      <section className="capa-topo">
+        <img src={publicAsset('logo-circular-sebratel.png')} alt="" />
+        <div className="txt">
+          <h2>{PANEL_NAME}</h2>
+          <p>{SUBTITLE}</p>
         </div>
-
-        <nav className="bv-telas" aria-label="Telas do painel">
-          <h3 className="capa-secao-titulo">Telas do painel</h3>
-          <div className="capa-telas">
-            {REPORTS.map((p) => <ScreenCard key={p.path} page={p} state={sources} />)}
-          </div>
-          {hasManagement && (
-            <>
-              <h3 className="capa-secao-titulo capa-secao-ger">
-                <Icon name="cadeado" size={11} /> Gerencial · acesso restrito
-              </h3>
-              <div className="capa-extra">
-                {MANAGEMENT.map((p) => <ScreenCard key={p.path} page={p} state={sources} />)}
-              </div>
-            </>
-          )}
-          {AREAS.length > 0 && (
-            <div className="capa-extra">
-              {AREAS.map((p) => <ScreenCard key={p.path} page={p} state={sources} />)}
+        <div className="selo">
+          {sealOf(state).map(([value, label]) => (
+            <div key={label}>
+              <b>{value}</b>
+              <span>{label}</span>
             </div>
-          )}
-          {SETTINGS.length > 0 && (
-            <div className="capa-config">
-              {SETTINGS.map((p) => <ScreenCard key={p.path} page={p} state={sources} />)}
-            </div>
-          )}
-        </nav>
+          ))}
+        </div>
       </section>
 
-      {sources && sources.modelVersion > 0 && !sources.stockControlAvailable && (
+      {state && state.modelVersion > 0 && !state.stockControlAvailable && (
         <Banner>
-          O <b>cadastro de controle de estoque</b> está vazio ou não pôde ser lido. As telas de alerta de estoque ficam
-          sem mínimo, alerta, categoria e lead time até ele voltar
-          (<Link to="/configuracoes/controle-estoque">Configuração · Controle de estoque</Link>).
+          O <b>cadastro de controle de estoque</b> está vazio ou não pôde ser lido. As telas de alerta ficam sem mínimo,
+          alerta, categoria e lead time até ele voltar (<Link to="/configuracoes/controle-estoque">Controle de estoque</Link>).
         </Banner>
       )}
 
+      <div className="capa">
+        <article className="bloco">
+          <h3>Objetivo</h3>
+          <div className="conteudo">
+            <ul>{OBJECTIVES.map((o) => <li key={o}>{o}</li>)}</ul>
+            {canEdit && (
+              <p>
+                Mínimo, alerta e situação de cada produto por base se alteram em{' '}
+                <Link to="/configuracoes/controle-estoque">Controle de estoque</Link>.
+              </p>
+            )}
+          </div>
+        </article>
+
+        <article className="bloco">
+          <h3>Atualização dos dados</h3>
+          <div className="conteudo">
+            <p>
+              O dado sai do Voalle (réplica de leitura) e do cadastro de controle de estoque deste painel. As fontes são
+              relidas de hora em hora; os pedidos e saldos de Compras, a cada minuto.
+            </p>
+            <table className="capa-fontes">
+              <tbody>
+                {sources.map((s) => (
+                  <tr key={s.key}>
+                    <td>{s.label}</td>
+                    <td title={s.updatedAt ? `Lido em ${labelInstant(s.updatedAt)}` : undefined}>
+                      {s.failed
+                        ? <span className="texto-erro">falhou{s.updatedAt ? ` · dado de ${timeAgo(s.updatedAt)}` : ''}</span>
+                        : s.updatedAt ? `${timeAgo(s.updatedAt)}${s.intervalMs ? ` · ${cadenceLabel(s.intervalMs)}` : ''}` : 'carregando…'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article className="bloco">
+          <h3>Indicadores</h3>
+          <div className="conteudo">
+            <ul>{INDICATORS.map(([name, definition]) => <li key={name}><b>{name}:</b> {definition}</li>)}</ul>
+          </div>
+        </article>
+      </div>
+
+      <div className="rodape">
+        <span>Dúvidas: intel@sebratel.com.br</span>
+        <span>{state?.dataAsOf ? `dados lidos em ${labelInstant(state.dataAsOf)}` : ''}</span>
+        <span>Inteligência de Dados · Sebratel</span>
+      </div>
     </main>
   );
 }

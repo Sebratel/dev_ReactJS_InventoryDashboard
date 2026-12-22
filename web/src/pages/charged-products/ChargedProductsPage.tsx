@@ -12,13 +12,11 @@ import { int } from '../../utils/format';
 /** Os slicers da página "SALDO PRODUTO", na ordem do relatório. */
 const FIELDS: FilterField[] = [
   { type: 'list', key: 'base', label: 'Base' },
-  { type: 'list', key: 'description', label: 'Descrição' },
+  { type: 'list', key: 'description', label: 'Item' },
   { type: 'list', key: 'holder', label: 'Responsável' },
   // "ATIVO?" do Power BI: o responsável é usuário ativo do Voalle
   { type: 'list', key: 'active', label: 'Colaborador ativo?' },
   // cadastro do produto no Voalle (sp.active / sp.deleted)
-  { type: 'list', key: 'itemActive', label: 'Produto ativo?' },
-  { type: 'list', key: 'itemDeleted', label: 'Produto deletado?' },
 ];
 
 const DETAIL_COLUMNS: Column<ChargedProductRow>[] = [

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useDataSources } from '../../hooks/useDataSources';
@@ -10,24 +10,21 @@ import { publicAsset } from '../../utils/panelPath';
 import { clockTime, labelInstant, timeAgo } from '../../utils/format';
 import { Icon } from '../ui/Icon';
 import { PageNav } from './PageNav';
-import { ADMIN_PATH, COVER_PATH, PAGE_BY_PATH, PAGES, SETTINGS_PATH } from './pages';
+import { COVER_PATH, PAGE_BY_PATH } from './pages';
 import { UserMenu } from './UserMenu';
 
 /**
- * Topo + navegação. Na CAPA o topo é o próprio bloco vinho com o nome do
- * painel (e sem as abas: os cartões da capa fazem esse papel); nas outras
- * telas é a barra branca com o título da tela, o botão de configuração e as
- * abas (`PageNav`): recolhidas na linha do grupo da tela aberta, com o bloco
- * completo — patrimônios, produtos & cabos, Gerencial (só para quem tem
- * acesso) e as áreas próprias — em "Todas as telas".
- * Para voltar à capa, o logo.
+ * Topo + navegação, iguais em todas as telas (casca dos dashboards Sebratel):
+ * logo com SIGLA · NOME, título da tela ao centro, situação do dado, tema e
+ * menu do usuário; embaixo, as abas (`PageNav`). Para voltar à capa, o logo
+ * ou a aba Capa.
  *
  * O horário é o do dado da TELA aberta (as fontes dela): na de Compras, a
  * leitura de minuto em minuto; nas outras, a carga horária. O ponto diz o
  * estado: verde (em dia), dourado (mais velho que duas leituras), vermelho
  * (alguma fonte falhou), cinza (carregando a primeira vez).
  */
-const SETTINGS_LABEL = PAGE_BY_PATH.get(SETTINGS_PATH)?.label ?? 'Configuração';
+export const PANEL_NAME = 'LOG · ESTOQUE SEBRATEL';
 
 export function TopBar() {
   const { pathname } = useLocation();
@@ -52,8 +49,7 @@ export function TopBar() {
   const whenText = reloading ? 'atualizando…'
     : !dataAsOf ? 'carregando…'
       : live ? `lido às ${clockTime(dataAsOf)} · ${cadenceLabel(intervalMs)}` : `dados lidos ${timeAgo(dataAsOf)}`;
-  const title = PAGES.find((p) => p.path === pathname)?.title ?? 'Estoque Sebratel';
-  const onCover = pathname === COVER_PATH;
+  const title = current?.title ?? 'Estoque Sebratel';
 
   const refreshNow = async () => {
     setRefreshMessage(null);
@@ -69,7 +65,7 @@ export function TopBar() {
   const logo = (
     <Link to={COVER_PATH} className="logo" title="Voltar para a capa">
       <img src={publicAsset('logo-sebratel.svg')} alt="Sebratel" />
-      <span>ESTOQUE SEBRATEL</span>
+      <span>{PANEL_NAME}</span>
     </Link>
   );
 
@@ -89,26 +85,6 @@ export function TopBar() {
             <span className={sources?.refresh.running ? 'spin' : ''}><Icon name="atualizar" size={15} /></span>
           </button>
         )}
-        {isAdmin && (
-          <NavLink
-            to={ADMIN_PATH}
-            className={({ isActive }) => `icon-btn${isActive ? ' ativo' : ''}`}
-            title="Administração · usuários, permissões e log de edições"
-            aria-label="Administração"
-          >
-            <Icon name="engrenagem" size={15} />
-          </NavLink>
-        )}
-        {!onCover && (
-          <NavLink
-            to={SETTINGS_PATH}
-            className={({ isActive }) => `icon-btn${isActive ? ' ativo' : ''}`}
-            title={SETTINGS_LABEL}
-            aria-label={SETTINGS_LABEL}
-          >
-            <Icon name="ajustes" size={15} />
-          </NavLink>
-        )}
         <button
           type="button"
           className="icon-btn"
@@ -122,20 +98,6 @@ export function TopBar() {
       <UserMenu />
     </div>
   );
-
-  if (onCover) {
-    return (
-      <header className="topbar topbar-capa">
-        {/* sem o logo-botão aqui: ele só leva à capa, e já se está nela */}
-        <div className="capa-titulo">
-          <img src={publicAsset('logo-circular-sebratel.png')} alt="" />
-          <h1>ESTOQUE SEBRATEL</h1>
-          <p>Estoque, compras, romaneios e alocações — direto do Voalle</p>
-        </div>
-        {actions}
-      </header>
-    );
-  }
 
   return (
     <>

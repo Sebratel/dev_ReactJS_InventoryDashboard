@@ -1,5 +1,4 @@
 import { compareText } from '../../common/helpers/aggregation.helper.js';
-import { USED_EQUIPMENT_MATRIX_MODELS } from '../../model/business-rules.js';
 import type { DataModel, FieldEquipmentDispatch } from '../../model/model.types.js';
 import { applyFilters, DETAIL_ROW_LIMIT, limitRows, type FilterSelection, type FilterSpec } from './report-filter.js';
 import {
@@ -114,9 +113,9 @@ export function buildFieldEquipmentReport(model: DataModel, selection: FilterSel
   ];
   const kindColumn = (r: Tagged) => r.kind;
   const kindLabel = (k: string) => KIND_LABEL[k] ?? k;
-  // os dois visuais de usados por mês/dia mostram 7 dos 9 modelos (filtro do visual no Power BI)
-  const matrixModels = new Set(USED_EQUIPMENT_MATRIX_MODELS);
-  const usedInMatrix = used.filter((r) => r.equipment !== null && matrixModels.has(r.equipment));
+  // Os visuais de usados por mês e dia a dia contam os 9 modelos, como o resto da tela.
+  // No Power BI eles tinham um filtro de visual com 7 modelos (sem o F670L RE3023 e o
+  // mesh H3601PE), e o total deles não batia com o do topo na mesma tela.
   const day = (r: FieldEquipmentDispatch) => String(Number(r.date.slice(8, 10)));
   const month = (r: FieldEquipmentDispatch) => String(monthNumber(r.date));
   const monthColumnLabel = (k: string) => MONTH_NAMES[Number(k) - 1] ?? k;
@@ -135,11 +134,11 @@ export function buildFieldEquipmentReport(model: DataModel, selection: FilterSel
     /** "Equipamentos Novos enviados a campo": modelo x mês (mais enviados primeiro) */
     newByMonth: buildMatrix(news, [equipmentLevel(byTotalDesc)], month, monthColumnLabel, numberSort),
     /** "Equipamentos Usados enviados a campo": modelo (Z-A, como o Power BI) > ocorrência x mês */
-    usedByMonth: buildMatrix(usedInMatrix, [equipmentLevel(byLabelDesc), occurrenceLevel], month, monthColumnLabel, numberSort),
+    usedByMonth: buildMatrix(used, [equipmentLevel(byLabelDesc), occurrenceLevel], month, monthColumnLabel, numberSort),
     /** "Relatório Movimentações Equipamentos Novos - Dia a Dia": mês > modelo x dia */
     newDaily: buildMatrix(news, [monthLevel, equipmentLevel()], day, (k) => k, numberSort),
     /** "Relatório Movimentações Equipamentos Usados - Dia a Dia": mês > modelo > ocorrência x dia */
-    usedDaily: buildMatrix(usedInMatrix, [monthLevel, equipmentLevel(), occurrenceLevel], day, (k) => k, numberSort),
+    usedDaily: buildMatrix(used, [monthLevel, equipmentLevel(), occurrenceLevel], day, (k) => k, numberSort),
     newDetail: { ...limitRows(newDetail, DETAIL_ROW_LIMIT), totals: { count: sumCounts(newDetail) } },
     usedDetail: { ...limitRows(usedDetail, DETAIL_ROW_LIMIT), totals: { count: sumCounts(usedDetail) } },
   };

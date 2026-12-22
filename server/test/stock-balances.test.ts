@@ -156,6 +156,23 @@ describe('alerta de estoque · filtros ativo? e deletado?', () => {
   });
 });
 
+describe('alerta de estoque · ordem da tabela', () => {
+  // mínimo 10 e alerta 20 em todos: 50 = acima, 15 = alerta, 5 = mínimo
+  const stockBalances = buildStockBalances([
+    balance('00001', 'BASE OPERACIONAL - CANOAS', 50, 10),
+    balance('00002', 'BASE OPERACIONAL - CANOAS', 15, 10),
+    balance('00003', 'BASE OPERACIONAL - CANOAS', 5, 10),
+  ], null, []).map((r) => ({ ...r, status: r.units <= 10 ? 'MÍNIMO' : r.units <= 20 ? 'ALERTA' : 'ACIMA' }));
+  const model = { stockBalances, hasStockControl: false } as unknown as DataModel;
+
+  it('no mínimo primeiro, depois em alerta, depois o resto (produtos e patrimônios)', () => {
+    for (const type of ['PRODUCT', 'PATRIMONY'] as const) {
+      const rows = buildStockAlerts({ ...model, stockBalances: stockBalances.map((r) => ({ ...r, itemType: type })) } as unknown as DataModel, type, { lists: {}, searches: {} }).table.rows;
+      assert.deepEqual(rows.map((r) => r.status), ['MÍNIMO', 'ALERTA', 'ACIMA'], type);
+    }
+  });
+});
+
 describe('alerta de patrimônios · ativo? e deletado? vêm do cadastro de CADA patrimônio', () => {
   const status = (id: number, active: boolean, deleted: boolean, current = 'Disponível'): PatrimonyStatusSourceRow => ({
     product_id: 13, product_code: '00013', product_title: 'BATERIA', patrimony_title: 'BATERIA', responsible: null,

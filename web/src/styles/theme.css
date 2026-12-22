@@ -78,8 +78,6 @@
   --ok-borda: #A9DDB7;
   --ok-texto: #14532D;
   --dialogo-fundo: rgba(37, 36, 35, 0.45);
-  --bv-mancha-1: rgba(136, 15, 23, 0.14);
-  --bv-mancha-2: rgba(217, 179, 0, 0.14);
 
   --card-radius: 8px;
   --card-shadow: 0 1px 2px rgba(37, 36, 35, 0.06), 0 6px 16px -10px rgba(37, 36, 35, 0.35);
@@ -88,10 +86,8 @@
 
   /* cromo: a área útil dos visuais é derivada daqui */
   --h-topbar: 52px;
-  /* abas recolhidas numa linha (a do grupo da tela aberta); o bloco inteiro abre por cima do conteúdo e não entra na altura */
-  --h-nav-linha: 30px;
-  --nav-linhas: 1;
-  --h-nav: calc(var(--h-nav-linha) * var(--nav-linhas) + 1px);
+  /* uma linha de abas, como no COM · Gestão Comercial */
+  --h-nav: 36px;
   --h-filtros: 50px;
   --h-chips: 0px;
   --gap: 10px;
@@ -145,8 +141,6 @@
   --ok-borda: #2F5A3C;
   --ok-texto: #A7E3B8;
   --dialogo-fundo: rgba(0, 0, 0, 0.6);
-  --bv-mancha-1: rgba(229, 128, 137, 0.12);
-  --bv-mancha-2: rgba(210, 178, 60, 0.10);
 
   --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 20px -14px rgba(0, 0, 0, 0.8);
   --card-shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 26px -14px rgba(0, 0, 0, 0.9);
@@ -243,73 +237,40 @@ a.icon-btn { text-decoration: none; }
 .usermenu-pop button:hover { background: var(--pbi-hover-vinho); color: var(--pbi-primary-texto); }
 
 /* --------------------------------------------------------- navegação */
-/* abas: uma grade de 3 linhas por 3 colunas de tela. Nas duas primeiras
-   (patrimônios / produtos & cabos) cada tipo tem uma coluna de ícone que ocupa
-   as duas linhas — em cima e embaixo é a mesma tela, só muda o grupo. A
-   terceira junta as áreas próprias (compras, controle, tecnologia): uma tela
-   por coluna, cada uma com o seu ícone e o nome da área na aba. */
-/* a faixa das abas (presa sob o topo): a linha do grupo aberto + o botão "Todas as telas" */
-.pagenav-wrap {
-  position: sticky; top: var(--h-topbar); z-index: 39;
-  display: flex; height: var(--h-nav);
-  background: var(--pbi-superficie); border-bottom: 1px solid var(--pbi-borda);
-  --nav-icone: 48px;
-}
+/* UMA linha de abas, presa sob o topo (padrão dos dashboards Sebratel): Capa
+   primeiro, um assunto por aba; configuração e administração à direita. */
 .pagenav {
-  background: var(--pbi-superficie);
-  display: grid; flex: 1; min-width: 0; height: var(--h-nav);
-  grid-template-columns: max-content repeat(4, var(--nav-icone) minmax(max-content, 1fr));
-  grid-template-rows: repeat(var(--nav-linhas), var(--h-nav-linha));
+  position: sticky; top: var(--h-topbar); z-index: 39;
+  display: flex; align-items: stretch; gap: 2px; height: var(--h-nav); padding: 0 10px;
+  background: var(--pbi-superficie); border-bottom: 1px solid var(--pbi-borda);
   overflow-x: auto; scrollbar-width: none;
 }
-/* o bloco completo: por cima do conteúdo, logo abaixo da faixa */
-.pagenav.pagenav-painel {
-  position: absolute; top: 100%; left: 0; right: 0; height: auto; z-index: 45;
-  border-bottom: 1px solid var(--pbi-borda); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18);
-}
-.nav-toggle {
-  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px;
-  border: none; border-left: 1px solid var(--pbi-borda); background: var(--pbi-superficie-2); cursor: pointer;
-  font-size: 11px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--pbi-primary-texto);
-}
-.nav-toggle:hover, .pagenav-wrap.aberta .nav-toggle { background: var(--pbi-hover-vinho); }
-.nav-toggle:focus-visible { outline: 2px solid var(--pbi-gold); outline-offset: -2px; }
-.nav-dica { grid-column: 2 / -1; display: flex; align-items: center; padding: 0 14px; font-size: 12px; color: var(--pbi-muted); }
 .pagenav::-webkit-scrollbar { display: none; }
-/* nome do grupo: célula própria em vinho; a barra lateral (vinho) só na linha da tela aberta */
-.nav-grupo {
-  /* presa à esquerda: no celular as abas rolam de lado e o nome do grupo continua visível */
-  position: sticky; left: 0; z-index: 1;
-  grid-column: 1; display: flex; align-items: center; min-width: 184px; padding: 0 16px;
-  font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase;
-  color: var(--pbi-primary-texto); background: var(--pbi-superficie-2);
-  border-left: 4px solid transparent; border-right: 1px solid var(--pbi-borda);
-}
-.nav-grupo.ativo { background: var(--pbi-hover-vinho); border-left-color: var(--pbi-primary-texto); }
-.nav-icone {
-  grid-row: 1 / 3; display: grid; place-items: center;
-  color: var(--pbi-muted); border-left: 1px solid var(--pbi-linha);
-}
-.nav-icone.ativo { color: var(--pbi-primary-texto); background: var(--pbi-hover-vinho); }
-/* resto da linha de compras: só a divisória, para a linha continuar até a borda */
-.nav-vazio { display: block; }
 .pagenav a {
-  display: flex; align-items: center; justify-content: center; padding: 0 13px;
+  display: flex; align-items: center; padding: 0 11px; height: 100%;
   font-size: 11.5px; font-weight: 600; letter-spacing: 0.4px; color: var(--pbi-muted);
   text-decoration: none; text-transform: uppercase; white-space: nowrap;
-  border-bottom: 2px solid transparent;
+  border-bottom: 2px solid transparent; transition: color 0.12s ease, border-color 0.12s ease;
 }
-.pagenav .baixo { border-top: 1px solid var(--pbi-linha); }
-/* nome da área antes da tela, na linha de baixo ("COMPRAS · LANÇAMENTO E SALDOS") */
-.pagenav .nav-area { font-weight: 800; opacity: 0.7; margin-right: 6px; }
-.pagenav .nav-area::after { content: "·"; margin-left: 6px; }
+.pagenav a.com-icone { gap: 6px; }
 .pagenav a:hover { color: var(--pbi-ink); background: var(--pbi-superficie-2); }
-/* aba selecionada: fundo vinho claro, texto vinho em negrito e linha vinho embaixo */
-.pagenav a.active, .pagenav a.active:hover {
-  background: var(--pbi-hover-vinho); color: var(--pbi-primary-texto); font-weight: 800;
-  border-bottom: 3px solid var(--pbi-primary-texto);
-}
+.pagenav a.active, .pagenav a.active:hover { color: var(--pbi-primary-texto); border-bottom-color: var(--pbi-primary-texto); background: none; }
 .pagenav a:focus-visible { outline: 2px solid var(--pbi-gold); outline-offset: -2px; }
+.nav-espaco { flex: 1; }
+/* notebook de 1280: a linha inteira ainda cabe sem rolar */
+@media (max-width: 1365px) { .pagenav { padding: 0 6px; gap: 0; } .pagenav a { padding: 0 8px; letter-spacing: 0.2px; } }
+
+/* as telas do assunto aberto, no começo da barra de filtros */
+.troca-tela a {
+  display: inline-flex; align-items: center; padding: 0 11px; border-right: 1px solid var(--pbi-borda);
+  background: var(--pbi-superficie); font-size: 11.5px; font-weight: 700; color: var(--pbi-muted);
+  text-decoration: none; white-space: nowrap;
+}
+.troca-tela a:last-child { border-right: none; }
+.troca-tela a:hover { color: var(--pbi-ink); }
+.troca-tela a.on { background: var(--pbi-hover-vinho); color: var(--pbi-primary-texto); }
+.troca-tela a:focus-visible { outline: 2px solid var(--pbi-gold); outline-offset: -2px; }
+.troca-tela + .rotulo { margin-left: 6px; }
 
 /* ------------------------------------------------------------ layout */
 .page {
@@ -331,15 +292,18 @@ a.icon-btn { text-decoration: none; }
 .linha-65-30 { grid-template-columns: minmax(380px, 66fr) minmax(260px, 30fr); }
 .linha-50-50 { grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); }
 .linha-status { grid-template-columns: minmax(230px, 0.8fr) minmax(230px, 1fr) minmax(240px, 1fr) minmax(300px, 1.4fr); }
+/* status dos patrimônios, faixa de baixo: detalhe por patrimônio | equipe | responsável */
+.linha-status-baixo { grid-template-columns: minmax(480px, 2.2fr) minmax(220px, 0.9fr) minmax(260px, 1.1fr); }
 .linha-30-42 { grid-template-columns: minmax(260px, 30fr) minmax(320px, 42fr); }
-/* equipamentos para campo: as três visões de cima nas proporções do Power BI (902 / 505 / 1354) */
-.linha-ctr-topo { grid-template-columns: minmax(300px, 902fr) minmax(240px, 505fr) minmax(360px, 1354fr); }
+/* equipamentos para campo, resumo: cartões | por data | por modelo */
+.linha-ctr-topo { grid-template-columns: minmax(180px, 230px) minmax(300px, 1fr) minmax(360px, 1.3fr); }
 /* em carga: por responsável | cartões | por base (proporções do Power BI: 876 / 620 / 755) */
 .linha-carga { grid-template-columns: minmax(340px, 876fr) minmax(200px, 400fr) minmax(280px, 755fr); }
 
 .visual.v-grafico { height: clamp(300px, calc((var(--util) - var(--gap)) * 0.5), 460px); }
 .visual.v-tabela { height: clamp(320px, calc((var(--util) - var(--gap)) * 0.62), 560px); }
 .visual.v-tabela-baixa { height: clamp(260px, calc((var(--util) - var(--gap)) * 0.45), 420px); }
+.visual.v-matriz { height: clamp(360px, var(--util), 900px); }
 .visual.v-auto { height: auto; }
 .col-kpi { display: flex; flex-direction: column; gap: var(--gap); }
 
@@ -722,103 +686,47 @@ button.link { border: none; background: none; padding: 0 0 0 6px; cursor: pointe
 .mudancas { display: grid; gap: 2px; font-size: 11.8px; color: var(--pbi-ink-2); }
 
 /* ---------------------------------------------------------------- capa */
-/* topo da capa: o bloco vinho É o topo — logo à esquerda, nome do painel ao
-   centro, situação do dado/tema/usuário à direita. Não gruda: rola junto. */
+/* capa padrão Sebratel (a do COM · Gestão Comercial): faixa vinho com o selo,
+   três blocos (Objetivo, Atualização dos dados, Indicadores) e o rodapé */
 .topo-acoes { display: flex; align-items: center; gap: 16px; }
-.topbar.topbar-capa {
-  position: relative; height: auto; display: grid; align-items: start; gap: 12px 16px;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "logo titulo acoes";
-  padding: 12px 16px 26px; border-bottom: none; color: var(--texto-sobre-escuro);
+.capa-topo {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
   background: linear-gradient(120deg, var(--pbi-vinho-fixo) 0%, var(--capa-grad-2) 58%, var(--capa-grad-3) 100%);
-  box-shadow: var(--card-shadow);
+  color: var(--texto-sobre-escuro); border-radius: var(--card-radius);
+  padding: 18px 22px; box-shadow: var(--card-shadow);
 }
-.topbar-capa .logo { grid-area: logo; justify-self: start; color: var(--texto-sobre-escuro); }
-.topbar-capa .logo img, :root.dark .topbar-capa .logo img { filter: brightness(0) invert(1); }
-.topbar-capa .topo-acoes { grid-area: acoes; justify-self: end; }
-.capa-titulo { grid-area: titulo; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding-top: 4px; }
-.capa-titulo img { height: 60px; width: 60px; border-radius: 50%; margin-bottom: 4px; }
-.topbar.topbar-capa h1 {
-  flex: none; margin: 0; color: inherit; font-size: clamp(1.15rem, 2.4vw, 1.85rem); font-weight: 700;
-  letter-spacing: 2px; line-height: 1.25; text-transform: none; text-wrap: balance;
+.capa-topo img { height: 54px; width: 54px; border-radius: 50%; flex: 0 0 auto; }
+.capa-topo .txt { flex: 1; min-width: 220px; }
+.capa-topo h2 { margin: 0; font-size: clamp(1.15rem, 2.1vw, 1.6rem); letter-spacing: 2.5px; font-weight: 700; }
+.capa-topo p { margin: 3px 0 0; font-size: 12.5px; letter-spacing: 1.2px; color: rgba(255, 255, 255, 0.82); }
+.capa-topo .selo { display: flex; gap: 20px; flex-wrap: wrap; border-left: 1px solid rgba(255, 255, 255, 0.22); padding-left: 20px; }
+.capa-topo .selo div { text-align: center; }
+.capa-topo .selo b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+.capa-topo .selo span { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255, 255, 255, 0.75); }
+.capa { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--gap); align-items: stretch; }
+.capa .bloco {
+  background: var(--pbi-superficie); border: 1px solid var(--pbi-borda); border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow); overflow: hidden; display: flex; flex-direction: column;
+  max-height: clamp(300px, calc(var(--util) - 120px), 560px);
 }
-.capa-titulo p { margin: 0; font-size: 12.5px; letter-spacing: 1.1px; color: rgba(255, 255, 255, 0.84); }
-.topbar-capa .updated { color: rgba(255, 255, 255, 0.86); }
-.topbar-capa .icon-btn { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.32); color: var(--texto-sobre-escuro); }
-.topbar-capa .icon-btn:hover { background: rgba(255, 255, 255, 0.2); }
-.topbar-capa .usermenu > button { border-color: rgba(255, 255, 255, 0.35); color: var(--texto-sobre-escuro); }
-.topbar-capa .usermenu .papel { color: var(--texto-sobre-escuro); }
-.topbar-capa .usermenu .inicial { background: rgba(255, 255, 255, 0.2); }
-.topbar-capa :focus-visible { outline-color: var(--pbi-gold); }
-
-.capa-pagina { gap: 14px; padding-top: 14px; }
-
-/* boas-vindas — mesmo formato da dashboard IA, na paleta da Sebratel; à
-   direita, as telas do painel */
-.boas-vindas {
-  position: relative; overflow: hidden; isolation: isolate;
-  display: grid; grid-template-columns: minmax(240px, 0.75fr) minmax(0, 2.25fr); gap: 28px; align-items: center;
-  background: var(--pbi-superficie); border: 1px solid var(--pbi-borda); border-radius: 14px;
-  box-shadow: var(--card-shadow); padding: 24px 26px;
+.capa .bloco h3 {
+  margin: 0; background: var(--pbi-primary); color: var(--pbi-sobre-vinho);
+  font-size: 12.5px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; padding: 8px 14px; text-align: center;
 }
-.boas-vindas::before, .boas-vindas::after {
-  content: ""; position: absolute; z-index: -1; border-radius: 50%; filter: blur(48px); pointer-events: none;
-}
-.boas-vindas::before { width: 320px; height: 320px; right: -110px; top: -150px; background: var(--bv-mancha-1); }
-.boas-vindas::after { width: 280px; height: 280px; left: 8%; bottom: -190px; background: var(--bv-mancha-2); }
-.bv-selo {
-  display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px;
-  background: var(--pbi-hover-vinho); color: var(--pbi-primary-texto);
-  font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase;
-}
-.boas-vindas h2 { margin: 12px 0 2px; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.15; color: var(--pbi-ink); letter-spacing: -0.2px; }
-.bv-onde { margin: 0; font-size: 13px; color: var(--pbi-muted); }
-.bv-onde b { color: var(--pbi-ink); }
-.bv-intro { margin: 14px 0 0; max-width: 60ch; font-size: 14px; line-height: 1.6; color: var(--pbi-ink-2); }
-.bv-nota { margin: 10px 0 0; font-size: 12px; color: var(--pbi-muted); }
-.bv-nota a { color: var(--pbi-primary-texto); font-weight: 600; }
-
-.capa-secao-titulo {
-  margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--pbi-muted);
-}
-/* coluna da esquerda = patrimônios, da direita = produtos (o DOM vem nessa ordem,
-   e grid-auto-flow: column preenche coluna por coluna, com as linhas alinhadas) */
-.capa-telas {
-  display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(4, auto); grid-auto-flow: column;
-}
-/* compras, controle e tecnologia: áreas próprias abaixo das duas colunas, com cartões da mesma largura */
-.capa-extra { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
-.capa-config { margin-top: 10px; }
-.tela-card {
-  display: flex; align-items: center; gap: 12px; padding: 12px 14px; height: 100%;
-  background: var(--pbi-superficie); border: 1px solid var(--pbi-borda); border-radius: 12px; box-shadow: var(--card-shadow);
-  color: var(--pbi-ink); text-decoration: none; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.tela-card:hover { transform: translateY(-2px); border-color: var(--pbi-primary-texto); box-shadow: var(--card-shadow-hover); }
-.tela-card:focus-visible { outline: 2px solid var(--pbi-gold); outline-offset: 2px; }
-.tela-config { background: var(--pbi-superficie-2); border-style: dashed; box-shadow: none; }
-.tela-icone {
-  flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
-  background: var(--pbi-superficie-2); color: var(--pbi-muted); transition: background 0.15s ease, color 0.15s ease;
-}
-.tela-config .tela-icone { background: var(--pbi-superficie); }
-.tela-card:hover .tela-icone { background: var(--pbi-hover-vinho); color: var(--pbi-primary-texto); }
-.tela-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.tela-txt b { font-size: 13px; font-weight: 700; }
-.tela-txt span { font-size: 11.5px; line-height: 1.4; color: var(--pbi-muted); }
-.tela-dado { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 11px; font-weight: 600; }
-.tela-dado.dado-ok { color: var(--ok-texto); }
-.tela-dado.dado-loading { color: var(--pbi-muted); font-weight: 500; }
-.tela-dado.dado-error { color: var(--erro-borda); }
-.tela-seta { flex: none; color: var(--pbi-muted); transition: color 0.15s ease, transform 0.15s ease; }
-.tela-card:hover .tela-seta { color: var(--pbi-primary-texto); transform: translateX(2px); }
-
-@media (max-width: 1280px) {
-  .boas-vindas { grid-template-columns: minmax(0, 1fr); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tela-card, .tela-card:hover, .tela-seta, .tela-card:hover .tela-seta { transition: none; transform: none; }
-}
+.capa .bloco .conteudo { padding: 13px 15px; font-size: 12.8px; line-height: 1.6; color: var(--pbi-ink-2); overflow: auto; flex: 1; }
+.capa .bloco .conteudo ul { margin: 0; padding-left: 16px; display: grid; gap: 7px; }
+.capa .bloco .conteudo li::marker { color: var(--pbi-gold); }
+.capa .bloco .conteudo b { color: var(--pbi-primary-texto); }
+.capa .bloco .conteudo a { color: var(--pbi-primary-texto); font-weight: 600; }
+.capa .bloco .conteudo p:first-child { margin-top: 0; }
+.capa .bloco .conteudo p:last-child { margin-bottom: 0; }
+.capa-fontes { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.capa-fontes td { padding: 6px 0; border-bottom: 1px solid var(--pbi-linha); }
+.capa-fontes td:first-child { font-weight: 600; }
+.capa-fontes td:last-child { text-align: right; color: var(--pbi-muted); font-size: 11.5px; white-space: nowrap; padding-left: 10px; }
+.capa-fontes tr:last-child td { border-bottom: none; }
+.texto-erro { color: var(--erro-borda); font-weight: 600; }
+.rodape { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--pbi-muted); padding: 2px 2px 0; }
 
 /* ----------------------------------------------------------- laboratório */
 /* cartões | eventos por dia (o gráfico ocupa quase tudo) */
@@ -840,23 +748,26 @@ table.pbi td.lab-motivo-manutencao, table.pbi tbody tr:hover td.lab-motivo-manut
 .lab-dica { font-size: 11px; color: var(--pbi-muted); text-align: center; margin-top: 2px; }
 
 /* ------------------------------------------------------------ gerencial */
-/* linha de abas da seção Gerencial: as seis telas dividem a largura toda, cada uma com o ícone */
-.nav-linha-ger {
-  grid-column: 2 / -1; display: grid; grid-template-columns: repeat(6, minmax(max-content, 1fr));
-  border-left: 1px solid var(--pbi-linha);
-}
-.nav-linha-ger a { gap: 7px; border-left: 1px solid var(--pbi-linha); }
-.nav-linha-ger a:first-child { border-left: none; }
-.nav-linha-ger a svg { flex: none; opacity: 0.75; }
-
 .ger-intro { margin: 2px 2px -2px; font-size: 12.5px; line-height: 1.55; color: var(--pbi-muted); max-width: 110ch; }
 .ger-intro b { color: var(--pbi-ink); }
 
-/* mês | mês x ano anterior | ano (nas duas linhas); trimestre | trimestre x ano anterior */
-.linha-ger { grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr) minmax(260px, 0.78fr); }
-.linha-ger > .v-ger { height: clamp(250px, calc((var(--util) - var(--gap)) * 0.46), 380px); }
-.linha-ger > .v-ger-ano { grid-column: 3; grid-row: 1 / 3; height: auto; }
-.ger-grafico { flex: 1; min-height: 150px; display: flex; flex-direction: column; }
+/* as cinco comparações: cartões numa faixa; o histórico ocupa o resto da área útil */
+.ger-cartoes { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.ger-cartao {
+  display: flex; flex-direction: column; gap: 6px; padding: 10px 12px;
+  background: var(--pbi-superficie); border: 1px solid var(--pbi-borda); border-top: 3px solid var(--pbi-primary);
+  border-radius: var(--card-radius); box-shadow: var(--card-shadow);
+}
+.ger-cartao header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ger-cartao h3 { margin: 0; font-size: 10.5px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--pbi-muted); line-height: 1.35; }
+.ger-cartao .variacao { flex: none; border: 1px solid var(--pbi-borda); }
+.ger-valores { display: flex; align-items: flex-end; gap: 10px; font-variant-numeric: tabular-nums; }
+.ger-valores small { display: block; font-size: 10.5px; font-weight: 600; color: var(--pbi-muted); text-transform: none; }
+.ger-valores .anterior { font-size: 15px; color: var(--pbi-muted); }
+.ger-valores .seta { color: var(--pbi-muted); padding-bottom: 3px; }
+.ger-valores .atual b { font-size: 24px; line-height: 1.1; color: var(--pbi-ink); }
+.ger-nota { margin: 0; font-size: 11px; color: var(--pbi-muted); }
+.visual.v-ger-historico { height: clamp(300px, calc(var(--util) - 150px), 620px); }
 
 /* cartão de variação, no cabeçalho vinho do gráfico */
 .variacao {
@@ -876,7 +787,6 @@ table.pbi td.lab-motivo-manutencao, table.pbi tbody tr:hover td.lab-motivo-manut
 .ger-legenda .pp.sobe { color: #2E8B34; }
 .ger-legenda .pp.desce { color: var(--pbi-primary-texto); }
 
-.capa-secao-ger { display: flex; align-items: center; gap: 6px; margin-top: 16px; margin-bottom: 0; }
 
 /* Administração: quem aparece na produtividade do almoxarifado */
 .equipe-editor { display: grid; gap: 12px; padding: 4px 2px; }
@@ -906,25 +816,16 @@ table.pbi td.lab-motivo-manutencao, table.pbi tbody tr:hover td.lab-motivo-manut
   .linha-grafico-kpi-grafico { grid-template-columns: minmax(0, 1fr) minmax(160px, 0.32fr); }
   .linha-grafico-kpi-grafico > .visual:last-child { grid-column: 1 / -1; }
   .linha-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .linha-status-baixo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .linha-status-baixo > :first-child { grid-column: 1 / -1; }
   .linha-ctr-topo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .linha-ctr-topo > .visual:last-child { grid-column: 1 / -1; }
   .linha-carga { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .linha-carga > .visual:last-child { grid-column: 1 / -1; }
   /* gerencial: mês e trimestre lado a lado; o do ano desce para uma linha inteira */
-  .linha-ger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .linha-ger > .v-ger-ano { grid-column: 1 / -1; grid-row: auto; height: clamp(250px, calc((var(--util) - var(--gap)) * 0.46), 380px); }
 }
 @media (max-width: 860px) {
   .admin-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .nav-grupo { min-width: 0; padding: 0 10px; font-size: 11px; }
-  .pagenav-wrap { --nav-icone: 36px; }
-  .nav-toggle { padding: 0 11px; }
-  .nav-toggle span { display: none; }
-  .capa-telas { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
-  .capa-extra { grid-template-columns: minmax(0, 1fr); }
-  .boas-vindas { padding: 20px; }
-  .topbar.topbar-capa { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "logo acoes" "titulo titulo"; padding-bottom: 20px; }
-  .topbar.topbar-capa h1 { display: block; }
   .form-cadastro .campos { grid-template-columns: minmax(0, 1fr); }
   .busca-cadastro { max-width: none; }
   .page > .grid { grid-template-columns: minmax(0, 1fr) !important; }
@@ -933,7 +834,6 @@ table.pbi td.lab-motivo-manutencao, table.pbi tbody tr:hover td.lab-motivo-manut
   .visual.v-tabela, .visual.v-tabela-baixa { height: 62vh !important; }
   .col-kpi { flex-direction: row; flex-wrap: wrap; }
   .col-kpi .kpi { min-width: 150px; }
-  .linha-ger > .v-ger-ano { grid-row: auto; }
   .ger-legenda .parte { white-space: normal; text-align: right; }
   /* empilhado: cada bloco com a própria altura (os cartões viram uma faixa) */
   .linha-grafico-kpi-grafico { grid-auto-rows: auto; }

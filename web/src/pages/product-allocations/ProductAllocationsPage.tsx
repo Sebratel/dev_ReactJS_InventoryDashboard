@@ -15,14 +15,14 @@ import { int, labelDateTime } from '../../utils/format';
 
 const FIELDS: FilterField[] = [
   { type: 'period', label: 'Data do consumo' },
-  { type: 'list', key: 'productCode', label: 'Código produto' },
-  { type: 'list', key: 'product', label: 'Produto' },
+  { type: 'list', key: 'productCode', label: 'Código' },
+  { type: 'list', key: 'product', label: 'Item' },
   { type: 'list', key: 'category', label: 'Categoria' },
-  { type: 'list', key: 'technician', label: 'Responsáveis' },
-  { type: 'search', key: 'invoiceNumber', label: 'Nota' },
+  { type: 'list', key: 'technician', label: 'Responsável' },
+  { type: 'search', key: 'invoiceNumber', label: 'Nota fiscal' },
   { type: 'search', key: 'protocolNumber', label: 'Nº protocolo' },
   { type: 'list', key: 'baseGroup', label: 'Base' },
-  { type: 'list', key: 'active', label: 'Técnico ativo?' },
+  { type: 'list', key: 'active', label: 'Colaborador ativo?' },
 ];
 
 const DETAIL_COLUMNS: Column<ProductAllocationDetail>[] = [
