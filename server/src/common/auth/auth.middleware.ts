@@ -2,6 +2,8 @@ import type { NextFunction, Request, Response } from 'express';
 import { appConfig } from '../../config/env.config.js';
 import type { UserRole } from '../../modules/users/user.entity.js';
 import { touchUser } from '../../modules/users/user.service.js';
+import { allowedScreens } from '../../modules/access/screen-access.service.js';
+import { SCREEN_IDS, type ScreenId } from '../../modules/access/screens.js';
 import { AppException } from '../errors/app.exception.js';
 import { verifyFirebaseIdToken } from './firebase-token.verifier.js';
 import { hubbiIdentity } from './hubbi-panel.js';
@@ -18,6 +20,8 @@ export interface AuthenticatedUser {
   role: UserRole;
   /** vê a seção Gerencial (admin sempre vê) */
   managementAccess: boolean;
+  /** telas que a pessoa vê (Configurações · Acesso por tela); admin vê todas */
+  screens: ScreenId[];
 }
 
 declare module 'express-serve-static-core' {
@@ -70,7 +74,7 @@ export function requireAuth(options: { role?: UserRole; management?: boolean } =
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
       if (appConfig.auth.mode === 'off') {
-        req.user = { email: 'dev@local', name: 'Modo sem autenticação', picture: null, role: 'ADMIN', managementAccess: true };
+        req.user = { email: 'dev@local', name: 'Modo sem autenticação', picture: null, role: 'ADMIN', managementAccess: true, screens: [...SCREEN_IDS] };
         next();
         return;
       }
@@ -83,7 +87,8 @@ export function requireAuth(options: { role?: UserRole; management?: boolean } =
         throw new AppException(403, 'AUTH_DOMAIN_NOT_ALLOWED', `Acesso restrito a contas @${domain}.`);
       }
 
-      req.user = { ...signedIn, ...touchUser(signedIn) };
+      const access = touchUser(signedIn);
+      req.user = { ...signedIn, ...access, screens: allowedScreens({ email: signedIn.email, role: access.role }) };
       if (options.role && RANK[req.user.role] < RANK[options.role]) {
         throw new AppException(403, 'AUTH_FORBIDDEN', FORBIDDEN_MESSAGE[options.role]);
       }

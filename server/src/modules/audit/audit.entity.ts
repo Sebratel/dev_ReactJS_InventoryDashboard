@@ -7,6 +7,9 @@ export const AUDIT_ACTIONS = [
   'user.management-access.update',
   'productivity-staff.update',
   'data-sources.refresh',
+  'screen-access.update',
+  'ai-config.update',
+  'ai-config.delete',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

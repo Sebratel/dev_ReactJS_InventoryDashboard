@@ -12,6 +12,7 @@ const SUBTITLE = 'Estoque, compras, romaneios, alocações e laboratório — di
 
 /** Cada item é uma decisão que o painel apoia. */
 const OBJECTIVES = [
+  'Antecipar: o que vai faltar e quando, quanto comprar, o que transferir entre bases e quanto o almoxarifado vai movimentar nos próximos dias, meses e no ano que vem;',
   'Repor a tempo: o que está no mínimo ou em alerta em cada base, e o que já tem pedido de compra a caminho;',
   'Saber onde está cada patrimônio: status real no Voalle, responsável e equipe;',
   'Acompanhar o que o almoxarifado envia em romaneio e o consumo médio de cada item;',
@@ -21,6 +22,9 @@ const OBJECTIVES = [
 
 /** O nome EXATO que aparece nos cartões das telas + a definição em uma linha. */
 const INDICATORS: [string, string][] = [
+  ['Acabam antes da reposição', 'item × base cuja cobertura (saldo ÷ saída prevista por dia) é menor que o prazo de entrega.'],
+  ['Ponto de pedido', 'saída prevista no prazo de entrega + estoque de segurança para 95% de nível de serviço.'],
+  ['Acerto da previsão', '1 − erro médio dos últimos 6 meses, cada mês previsto só com a história anterior a ele.'],
   ['Itens no mínimo', 'item × base com saldo igual ou abaixo do mínimo do cadastro de controle de estoque.'],
   ['Itens em alerta', 'saldo acima do mínimo e até o nível de alerta do cadastro.'],
   ['Disponíveis', 'saldo dos patrimônios com os filtros da tela, contado uma vez por item e base (o pedido de compra não repete o saldo).'],
