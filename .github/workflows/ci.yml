@@ -53,9 +53,8 @@ jobs:
     env:
       # Variáveis fictícias. Sem credencial do Voalle/MariaDB o servidor sobe sem banco: as fontes
       # falham e o health continua UP. A imagem roda com NODE_ENV=production, e nele o servidor se
-      # recusa a subir com login ligado sem GOOGLE_CLIENT_ID: um ID fictício mantém o login ligado,
-      # como em produção (o health é público, nenhuma rota de dados é chamada).
-      GOOGLE_CLIENT_ID: ci-smoke.apps.googleusercontent.com
+      # recusa a subir sem login: a chave fictícia do HUBBI o liga como em produção (painel do HUBBI).
+      PANEL_KEY: ciSmokeChaveDoHubbi0123456789abcdef
       ADMIN_EMAILS: ci-smoke@sebratel.com.br
     steps:
       - uses: actions/checkout@v4
@@ -86,6 +85,19 @@ jobs:
             echo "::error::imagem inventory-dashboard:$esperada com label de versão '$label' (esperado $esperada)."; exit 1
           fi
           echo "Health OK: status=$status version=$versao; imagem inventory-dashboard:$esperada"
+
+      - name: Trava do HUBBI (sem a chave = 403; com a chave, a tela sai com o <base> do painel)
+        run: |
+          sem=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3012/)
+          if [ "$sem" != "403" ]; then echo "::error::sem a chave a tela respondeu $sem (esperado 403)"; exit 1; fi
+          html=$(curl -fsS http://localhost:3012/produtos/alerta-estoque \
+            -H "X-Hubbi-Panel-Key: $PANEL_KEY" -H 'X-Hubbi-User-Email: ci-smoke@sebratel.com.br' \
+            -H 'X-Forwarded-Prefix: /painel/materiais')
+          echo "$html" | grep -q '<base href="/painel/materiais/">' || { echo "::error::index.html sem o <base> do painel"; echo "$html"; exit 1; }
+          me=$(curl -fsS http://localhost:3012/api/v1/auth/me \
+            -H "X-Hubbi-Panel-Key: $PANEL_KEY" -H 'X-Hubbi-User-Email: ci-smoke@sebratel.com.br' | jq -r '.data.role')
+          if [ "$me" != "ADMIN" ]; then echo "::error::/auth/me pelo HUBBI devolveu papel '$me' (esperado ADMIN de fábrica)"; exit 1; fi
+          echo "Trava OK: 403 sem chave; <base> do painel; pessoa e papel vindos do HUBBI"
 
       - name: Logs da stack
         if: failure()

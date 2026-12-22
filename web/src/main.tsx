@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { SessionProvider } from './context/SessionContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { PANEL_PREFIX } from './utils/panelPath';
 import { applyInitialTheme } from './utils/theme';
 import './styles/theme.css';
 import './styles/login.css';
@@ -32,7 +33,8 @@ if (!root) throw new Error('elemento #root não encontrado');
 ReactDOM.createRoot(root).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      {/* dentro do HUBBI as rotas vivem sob /painel/<slug> */}
+      <BrowserRouter basename={PANEL_PREFIX || undefined}>
         <ThemeProvider>
           {/* por dentro do QueryClientProvider: ao encerrar a sessão ele limpa o cache */}
           <SessionProvider>

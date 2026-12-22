@@ -11,18 +11,23 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        APP_VERSION: ${APP_VERSION:-1.2.0}
+        APP_VERSION: ${APP_VERSION:-1.4.0}
     # a versão vai na tag da imagem: o Portainer mostra qual versão está no ar
-    image: inventory-dashboard:${APP_VERSION:-1.2.0}
+    image: inventory-dashboard:${APP_VERSION:-1.4.0}
     # a imagem é construída aqui, não baixada de registro: sem isto o "Re-pull
     # image" do Portainer tenta o Docker Hub e o redeploy falha
     pull_policy: build
     labels:
-      org.opencontainers.image.version: ${APP_VERSION:-1.2.0}
+      org.opencontainers.image.version: ${APP_VERSION:-1.4.0}
     restart: unless-stopped
-    # Frontend / Web UI (3000–3099): 3012 em staging e em produção (planilha de portas)
+    # Frontend / Web UI (3000–3099): 3012 em staging e em produção (planilha de portas).
+    # Painel do HUBBI: WEB_BIND=172.17.0.1 publica só na ponte do Docker. O HUBBI, no mesmo
+    # host, alcança; de fora da máquina, ninguém. Vazia = todas as interfaces (CI, local).
     ports:
-      - "${FRONTEND_PORT:-3012}:8080"
+      - "${WEB_BIND:-0.0.0.0}:${FRONTEND_PORT:-3012}:8080"
+    # rede padrão do Docker: o pool de redes do host de produção está esgotado e o
+    # contêiner não fala com outro serviço da stack (mesmo caso do VDS)
+    network_mode: bridge
     # ~1,1 GB medidos no pico da carga (10/11/2026); o heap do Node fica em ~70% do limite
     mem_limit: ${MEM_LIMIT:-3g}
     memswap_limit: ${MEM_LIMIT:-3g}
@@ -39,6 +44,8 @@ services:
       DB_VOALLE_USER: ${DB_VOALLE_USER}
       DB_VOALLE_PASSWORD: ${DB_VOALLE_PASSWORD}
       DB_VOALLE_PORT: ${DB_VOALLE_PORT:-5432}
+      # TLS na conexão com o Voalle (vazia = desligado)
+      DB_VOALLE_SSL: ${DB_VOALLE_SSL:-}
 
       # ---- MariaDB (base Senior) — no Power BI era o DSN "dbMaria" ----
       DB_MARIA_HOST: ${DB_MARIA_HOST}
@@ -49,9 +56,19 @@ services:
       # ---- dados do app (controle de estoque, usuários, log) — no volume abaixo ----
       DATA_PATH: /app/data
 
-      # ---- login com Google ----
+      # ---- painel do HUBBI (bi.sebratel.net.br/painel/materiais/) ----
+      # Com a chave, só entra quem vem pelo HUBBI (pedido sem X-Hubbi-Panel-Key = 403, exceto o
+      # health) e quem é a pessoa vem dele; o login do Firebase abaixo deixa de ser usado.
+      # Mesmo valor de MATERIAIS_PANEL_KEY na stack do HUBBI (Vault apis/hubbi, materiais_panel_key).
+      PANEL_KEY: ${PANEL_KEY:-}
+
+      # ---- login com Google (Firebase Authentication): só no endereço próprio, sem PANEL_KEY ----
       AUTH_ENABLED: ${AUTH_ENABLED:-true}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      # configuração web do app Firebase (pública, mas fora do git)
+      FIREBASE_API_KEY: ${FIREBASE_API_KEY}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
+      # opcional: padrão <projeto>.firebaseapp.com
+      FIREBASE_AUTH_DOMAIN: ${FIREBASE_AUTH_DOMAIN:-}
       ALLOWED_DOMAIN: ${ALLOWED_DOMAIN:-sebratel.com.br}
       # admin(s) de fábrica: só valem enquanto não houver nenhum admin salvo
       # (instalação nova); depois, permissões são dadas na tela de Administração

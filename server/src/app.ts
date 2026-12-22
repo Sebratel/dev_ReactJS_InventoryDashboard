@@ -1,8 +1,9 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import compression from 'compression';
 import express, { type Express } from 'express';
 import { appConfig } from './config/env.config.js';
+import { hubbiPanelGate, panelPrefix, withBaseHref } from './common/auth/hubbi-panel.js';
 import { apiNotFoundHandler, errorHandler } from './common/middlewares/error-handler.middleware.js';
 import { apiRateLimit, securityHeaders } from './common/middlewares/security.middleware.js';
 import { logger } from './common/helpers/logger.helper.js';
@@ -28,7 +29,9 @@ export function createApp(): Express {
   app.disable('x-powered-by');
   if (appConfig.trustProxy > 0) app.set('trust proxy', appConfig.trustProxy);
 
-  app.use(securityHeaders());
+  app.use(securityHeaders(appConfig.auth.mode, appConfig.auth.firebase.authDomain));
+  // painel do HUBBI: sem a chave, nada passa (nem a tela); health fica aberto para o healthcheck
+  app.use(hubbiPanelGate());
   app.use(compression());
   app.use(express.json({ limit: '10kb' }));
 
@@ -49,14 +52,19 @@ export function createApp(): Express {
   app.use('/api', apiNotFoundHandler);
 
   // SPA (build do Vite copiado para server/public na imagem Docker)
-  if (existsSync(appConfig.publicDir)) {
+  // Os arquivos do build são relativos (`base: './'` no Vite) e o index.html ganha um
+  // `<base>` com o lugar da tela: "/" no endereço próprio, "/painel/<slug>/" dentro do
+  // HUBBI. Sem ele, um F5 em /produtos/alerta-estoque buscaria /produtos/assets/….
+  const indexFile = join(appConfig.publicDir, 'index.html');
+  if (existsSync(indexFile)) {
+    const indexHtml = readFileSync(indexFile, 'utf8');
     app.use(express.static(appConfig.publicDir, { index: false, maxAge: '1h' }));
-    app.get('*', (_req, res) => {
+    app.get('*', (req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(join(appConfig.publicDir, 'index.html'));
+      res.type('html').send(withBaseHref(indexHtml, panelPrefix(req.headers)));
     });
   } else {
-    logger.warn('web', `pasta ${appConfig.publicDir} não encontrada — servindo só a API`);
+    logger.warn('web', `${indexFile} não encontrado — servindo só a API`);
   }
 
   app.use(errorHandler);

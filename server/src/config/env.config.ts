@@ -112,10 +112,21 @@ const EnvSchema = z.object({
   // No Docker é um volume: sem ele, recriar o contêiner apaga o cadastro.
   DATA_PATH: z.string().optional(),
 
-  // Autenticação (login com Google)
+  // Autenticação (login com Google pelo Firebase Authentication)
   AUTH_ENABLED: booleanFlag,
-  GOOGLE_CLIENT_ID: z.string().optional(),
-  ALLOWED_DOMAIN: z.string().default('sebratel.com.br'),
+  FIREBASE_API_KEY: z.string().optional(),
+  FIREBASE_PROJECT_ID: z.string().regex(/^[a-z0-9-]{4,40}$/, 'ID do projeto Firebase (ex.: meu-projeto-a1b2c)').optional(),
+  // padrão: <projeto>.firebaseapp.com
+  FIREBASE_AUTH_DOMAIN: z.string().regex(/^[a-z0-9.-]+$/i, 'só o domínio, sem https://').optional(),
+  // vazio NÃO desliga a trava de domínio: cai no padrão (antes, "" deixava entrar qualquer conta Google)
+  ALLOWED_DOMAIN: z
+    .string()
+    .regex(/^@?[a-z0-9-]+(\.[a-z0-9-]+)+$/i, 'só o domínio, ex.: sebratel.com.br')
+    .default('sebratel.com.br'),
+  // Painel do HUBBI (bi.sebratel.net.br/painel/<slug>/): com a chave, só entra quem vem pelo HUBBI
+  // e a identidade vem dele (X-Hubbi-User-Email); o login do Firebase deixa de ser usado.
+  // Só letras e números, 16 a 128 (o mesmo formato que o HUBBI aceita).
+  PANEL_KEY: z.string().regex(/^[A-Za-z0-9]{16,128}$/, 'só letras e números, de 16 a 128').optional(),
   // administradores "de fábrica": só valem enquanto não houver NENHUM admin
   // salvo no cadastro de usuários (instalação nova) — depois disso, quem decide
   // papel é a tela de Administração
@@ -134,9 +145,14 @@ const parsed = EnvSchema.safeParse({
   DB_VOALLE_PASSWORD: pick('DB_VOALLE_PASSWORD', 'DB_ELLEVEN_PASSWORD'),
   DB_VOALLE_SCHEMA: pick('DB_VOALLE_SCHEMA', 'DB_ELLEVEN_SCHEMA'),
   DB_VOALLE_SSL: pick('DB_VOALLE_SSL', 'DB_ELLEVEN_SSL'),
-  // o ID do cliente OAuth é público (vai para o navegador de qualquer jeito);
-  // aceitar o nome com prefixo VITE_ evita duplicar a mesma chave no .env
-  GOOGLE_CLIENT_ID: pick('GOOGLE_CLIENT_ID', 'VITE_GOOGLE_CLIENT_ID'),
+  // a configuração web do Firebase é pública (vai para o navegador de qualquer
+  // jeito); aceitar o nome com prefixo VITE_ evita duplicar a mesma chave no .env
+  FIREBASE_API_KEY: pick('FIREBASE_API_KEY', 'VITE_FIREBASE_API_KEY'),
+  FIREBASE_PROJECT_ID: pick('FIREBASE_PROJECT_ID', 'VITE_FIREBASE_PROJECT_ID'),
+  FIREBASE_AUTH_DOMAIN: pick('FIREBASE_AUTH_DOMAIN', 'VITE_FIREBASE_AUTH_DOMAIN'),
+  // variável em branco na stack = não definida (cai no padrão / desliga)
+  ALLOWED_DOMAIN: pick('ALLOWED_DOMAIN'),
+  PANEL_KEY: pick('PANEL_KEY'),
 });
 
 if (!parsed.success) {
@@ -149,6 +165,18 @@ const env = parsed.data;
 const emailList = (value: string): string[] => value.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
 
 const authEnabled = env.AUTH_ENABLED ?? true;
+const panelKey = env.PANEL_KEY ?? '';
+const firebaseReady = Boolean(env.FIREBASE_API_KEY && env.FIREBASE_PROJECT_ID);
+
+/**
+ * De onde vem quem está vendo:
+ *   - `hubbi`: PANEL_KEY preenchida. Só o HUBBI entra, e diz quem é a pessoa. Vence o resto
+ *     (falha fechada: com a chave, nem AUTH_ENABLED=false abre o painel);
+ *   - `firebase`: login com Google pelo projeto Firebase do painel (endereço próprio);
+ *   - `off`: sem login, só para rodar local. Em produção o servidor não sobe assim (`main.ts`).
+ */
+export type AuthMode = 'hubbi' | 'firebase' | 'off';
+const authMode: AuthMode = panelKey ? 'hubbi' : authEnabled && firebaseReady ? 'firebase' : 'off';
 
 /** Versão da aplicação: a do package.json do servidor (`server/` local, `/app` na imagem). */
 function readAppVersion(): string {
@@ -205,11 +233,19 @@ export const appConfig = {
   dataPath: env.DATA_PATH ? resolve(env.DATA_PATH) : join(SERVER_ROOT, 'data'),
 
   auth: {
-    // sem o ID do cliente não existe login: subir "habilitado" sem ele travaria
-    // todo mundo do lado de fora sem dizer por quê
-    enabled: authEnabled && Boolean(env.GOOGLE_CLIENT_ID),
+    mode: authMode,
+    // sem o projeto Firebase (nem a chave do HUBBI) não existe login: subir "habilitado"
+    // assim travaria todo mundo do lado de fora sem dizer por quê
+    enabled: authMode !== 'off',
     requested: authEnabled,
-    clientId: env.GOOGLE_CLIENT_ID ?? '',
+    /** chave combinada com o HUBBI (X-Hubbi-Panel-Key); vazia = painel fora do HUBBI */
+    panelKey,
+    /** configuração web do Firebase (pública): o front inicializa o login com ela */
+    firebase: {
+      apiKey: env.FIREBASE_API_KEY ?? '',
+      projectId: env.FIREBASE_PROJECT_ID ?? '',
+      authDomain: (env.FIREBASE_AUTH_DOMAIN ?? (env.FIREBASE_PROJECT_ID ? `${env.FIREBASE_PROJECT_ID}.firebaseapp.com` : '')).toLowerCase(),
+    },
     allowedDomain: env.ALLOWED_DOMAIN.toLowerCase().replace(/^@/, ''),
     bootstrapAdminEmails: emailList(env.ADMIN_EMAILS),
   },

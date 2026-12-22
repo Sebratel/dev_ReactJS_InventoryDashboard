@@ -3,7 +3,8 @@ import { appConfig } from '../../config/env.config.js';
 import type { UserRole } from '../../modules/users/user.entity.js';
 import { touchUser } from '../../modules/users/user.service.js';
 import { AppException } from '../errors/app.exception.js';
-import { verifyGoogleAccessToken } from './google-token.verifier.js';
+import { verifyFirebaseIdToken } from './firebase-token.verifier.js';
+import { hubbiIdentity } from './hubbi-panel.js';
 
 export type { UserRole } from '../../modules/users/user.entity.js';
 
@@ -33,12 +34,33 @@ const FORBIDDEN_MESSAGE: Record<UserRole, string> = {
 
 const MANAGEMENT_FORBIDDEN_MESSAGE = 'A seção Gerencial é restrita. Peça o acesso a um administrador.';
 
+type SignedIn = { email: string; name: string; picture: string | null };
+
+/** Painel do HUBBI: a pessoa vem no cabeçalho, e só vale com a chave combinada (`hubbi-panel.ts`). */
+function signedInByHubbi(req: Request): SignedIn {
+  const identity = hubbiIdentity(req.headers);
+  if (!identity) throw new AppException(401, 'AUTH_HUBBI_REQUIRED', 'Abra o painel pelo HUBBI (Meus dashboards).');
+  return identity;
+}
+
+/** Endereço próprio: ID token do Firebase em `Authorization: Bearer`. */
+async function signedInByFirebase(req: Request): Promise<SignedIn> {
+  const match = /^Bearer ([A-Za-z0-9._~+/=-]{20,4096})$/.exec(req.headers.authorization ?? '');
+  if (!match?.[1]) throw new AppException(401, 'AUTH_TOKEN_MISSING', 'Faça login para acessar o dashboard.');
+  const signedIn = await verifyFirebaseIdToken(match[1], appConfig.auth.firebase.projectId);
+  if (!signedIn) throw new AppException(401, 'AUTH_TOKEN_EXPIRED', 'Sessão expirada. Entre novamente.');
+  return signedIn;
+}
+
 /**
  * Autenticação de toda rota de dados; com `role`, também a autorização; com
  * `management`, só quem tem acesso à seção Gerencial.
  *
  * O papel vem do cadastro de usuários (tela de Administração), e cada
  * requisição atualiza o "visto por último" de quem a fez.
+ *
+ * Quem é a pessoa: no painel do HUBBI (PANEL_KEY), o e-mail que o HUBBI manda
+ * com a chave; no endereço próprio, o ID token do Firebase.
  *
  * Com o login desligado (AUTH_ENABLED=false, só para rodar local) entra um
  * usuário fictício, que não vai para o cadastro. Em produção o servidor se
@@ -47,24 +69,21 @@ const MANAGEMENT_FORBIDDEN_MESSAGE = 'A seção Gerencial é restrita. Peça o a
 export function requireAuth(options: { role?: UserRole; management?: boolean } = {}) {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!appConfig.auth.enabled) {
+      if (appConfig.auth.mode === 'off') {
         req.user = { email: 'dev@local', name: 'Modo sem autenticação', picture: null, role: 'ADMIN', managementAccess: true };
         next();
         return;
       }
 
-      const match = /^Bearer ([A-Za-z0-9._~+/=-]{20,4096})$/.exec(req.headers.authorization ?? '');
-      if (!match?.[1]) throw new AppException(401, 'AUTH_TOKEN_MISSING', 'Faça login para acessar o dashboard.');
+      const signedIn = appConfig.auth.mode === 'hubbi' ? signedInByHubbi(req) : await signedInByFirebase(req);
 
-      const googleUser = await verifyGoogleAccessToken(match[1]);
-      if (!googleUser) throw new AppException(401, 'AUTH_TOKEN_EXPIRED', 'Sessão expirada. Entre novamente.');
-
+      // nunca vazio (ver env.config.ts): a trava de domínio vale também para quem vem pelo HUBBI
       const domain = appConfig.auth.allowedDomain;
-      if (domain && !googleUser.email.endsWith(`@${domain}`)) {
+      if (!signedIn.email.endsWith(`@${domain}`)) {
         throw new AppException(403, 'AUTH_DOMAIN_NOT_ALLOWED', `Acesso restrito a contas @${domain}.`);
       }
 
-      req.user = { ...googleUser, ...touchUser(googleUser) };
+      req.user = { ...signedIn, ...touchUser(signedIn) };
       if (options.role && RANK[req.user.role] < RANK[options.role]) {
         throw new AppException(403, 'AUTH_FORBIDDEN', FORBIDDEN_MESSAGE[options.role]);
       }

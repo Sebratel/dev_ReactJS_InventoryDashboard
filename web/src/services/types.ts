@@ -29,10 +29,22 @@ export interface SessionUser {
   managementAccess: boolean;
 }
 
+/** Configuração web do Firebase (pública), entregue pelo servidor em /auth/config. */
+export interface FirebasePublicConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+}
+
+/** hubbi = painel do HUBBI (sem login próprio); firebase = login com Google; off = sem login (local) */
+export type AuthMode = 'hubbi' | 'firebase' | 'off';
+
 export interface AuthConfig {
   enabled: boolean;
-  clientId: string;
+  mode: AuthMode;
   allowedDomain: string;
+  /** null com o login desligado */
+  firebase: FirebasePublicConfig | null;
 }
 
 export interface SourceInfo {

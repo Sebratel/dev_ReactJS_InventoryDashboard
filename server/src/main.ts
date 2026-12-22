@@ -8,16 +8,18 @@ import { applyStockControls, startRefreshScheduler, stopRefreshScheduler } from 
 import { createApp } from './app.js';
 
 /**
- * Em produção, subir SEM login é falha de configuração, não opção silenciosa:
- * sem GOOGLE_CLIENT_ID o middleware deixaria qualquer um que alcance a URL ver
- * dado do ERP. Quem realmente quiser isso declara AUTH_ENABLED=false.
+ * Em produção, subir SEM login é falha de configuração, não opção: o painel
+ * mostraria dado do ERP a quem alcançasse a porta, como administrador. Antes
+ * AUTH_ENABLED=false só gerava um aviso; agora o servidor não sobe.
  */
-if (appConfig.isProduction && !appConfig.auth.enabled) {
-  if (appConfig.auth.requested) {
-    logger.error('auth', 'GOOGLE_CLIENT_ID não definido — sem ele não há login. Defina-o (e ADMIN_EMAILS) na stack.');
-    process.exit(1);
-  }
-  logger.warn('auth', 'AUTH_ENABLED=false em produção: o dashboard está ABERTO para quem alcançar a URL.');
+if (appConfig.isProduction && appConfig.auth.mode === 'off') {
+  logger.error(
+    'auth',
+    appConfig.auth.requested
+      ? 'Sem login: defina PANEL_KEY (painel do HUBBI) ou FIREBASE_API_KEY e FIREBASE_PROJECT_ID na stack.'
+      : 'AUTH_ENABLED=false não é aceito em produção: o painel ficaria aberto. Defina PANEL_KEY (painel do HUBBI).',
+  );
+  process.exit(1);
 }
 
 /**
@@ -36,7 +38,7 @@ process.on('uncaughtException', (err) => {
 
 logger.info('config', `dados da aplicação em ${appConfig.dataPath}`);
 logger.info('config', `arquivos .env carregados: ${appConfig.loadedEnvFiles.length ? appConfig.loadedEnvFiles.join(', ') : 'nenhum (só variáveis do ambiente)'}`);
-logger.info('config', `Voalle: ${hasVoalle ? 'ok' : 'NÃO configurado'} · MariaDB: ${hasMaria ? 'ok' : 'NÃO configurado'} · login: ${appConfig.auth.enabled ? 'Google' : 'DESLIGADO'}`);
+logger.info('config', `Voalle: ${hasVoalle ? 'ok' : 'NÃO configurado'} · MariaDB: ${hasMaria ? 'ok' : 'NÃO configurado'} · login: ${{ hubbi: 'só pelo HUBBI', firebase: 'Google (Firebase)', off: 'DESLIGADO' }[appConfig.auth.mode]}`);
 
 const server = createApp().listen(appConfig.port, appConfig.host, () => {
   logger.info('web', `Estoque Sebratel em http://${appConfig.host === '0.0.0.0' ? 'localhost' : appConfig.host}:${appConfig.port}`);
