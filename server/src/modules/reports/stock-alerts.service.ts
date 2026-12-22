@@ -69,11 +69,19 @@ const toAlertRow = (r: StockBalance): StockAlertRow => ({
   status: r.status,
 });
 
-/** Ordem da tabela: produtos por descrição (A-Z); patrimônios por saldo (maior primeiro). */
+/** O que precisa de ação vem primeiro: no mínimo, depois em alerta, depois o resto. */
+const STATUS_RANK: Record<string, number> = { [STOCK_STATUS.MINIMUM]: 0, [STOCK_STATUS.ALERT]: 1 };
+const statusRank = (row: StockBalance): number => STATUS_RANK[row.status ?? ''] ?? 2;
+
+/**
+ * Ordem da tabela: primeiro pela situação (mínimo, alerta, resto) — a tela é
+ * de alerta e abria pelo que não estava em alerta —; dentro de cada faixa,
+ * produtos por descrição (A-Z) e patrimônios por saldo (maior primeiro).
+ */
 export function sortAlertRows(rows: StockBalance[], itemType: ItemType): StockBalance[] {
   return itemType === ITEM_TYPE.PRODUCT
-    ? rows.sort((a, b) => compareText(a.description, b.description) || compareText(a.baseAcronym ?? '', b.baseAcronym ?? ''))
-    : rows.sort((a, b) => b.units - a.units || compareText(a.description, b.description));
+    ? rows.sort((a, b) => statusRank(a) - statusRank(b) || compareText(a.description, b.description) || compareText(a.baseAcronym ?? '', b.baseAcronym ?? ''))
+    : rows.sort((a, b) => statusRank(a) - statusRank(b) || b.units - a.units || compareText(a.description, b.description));
 }
 
 /** Saldo sem a repetição do merge com pedidos: uma vez por produto+base. */

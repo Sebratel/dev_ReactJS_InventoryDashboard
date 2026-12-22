@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Bar, CartesianGrid, ComposedChart, LabelList, Legend, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import { AutoSizer } from '../../components/charts/AutoSizer';
 import { ChartTooltip } from '../../components/charts/ChartTooltip';
+import { ScreenBar } from '../../components/layout/PageNav';
 import { ADMIN_PATH } from '../../components/layout/pages';
 import { DataTable, type Column } from '../../components/tables/DataTable';
 import { Kpi } from '../../components/ui/Kpi';
@@ -67,7 +68,8 @@ export default function WarehouseProductivityPage() {
   ];
 
   return (
-    <main className="page sem-filtros">
+    <main className="page">
+      <ScreenBar />
       {error && <ErrorBanner error={error} />}
       {isPending && !data && <Loading text="Carregando a produtividade do almoxarifado…" />}
       {data && (

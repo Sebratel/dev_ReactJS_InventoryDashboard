@@ -22,7 +22,7 @@ const COLUMNS: Column<StockAlertRow>[] = [
   { key: 'transferQty', title: 'A RECEBER', value: (r) => r.transferQty, render: (r) => (r.transferQty ? int(r.transferQty) : '') },
   {
     key: 'purchaseStatus',
-    title: 'STATUS',
+    title: 'STATUS DO PEDIDO',
     value: (r) => r.purchaseStatus,
     align: 'center',
     cellClass: (r) => (r.purchaseStatus === 'Aguardando Entrega' ? 'ped-aguardando' : undefined),

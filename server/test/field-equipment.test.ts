@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { StringPool } from '../src/common/helpers/string-pool.js';
 import { buildFieldEquipment } from '../src/model/builders/activity.builder.js';
-import { FIELD_EQUIPMENT_MODELS, USED_EQUIPMENT_MATRIX_MODELS } from '../src/model/business-rules.js';
+import { FIELD_EQUIPMENT_MODELS } from '../src/model/business-rules.js';
 import type { DataModel, FieldEquipmentDispatch } from '../src/model/model.types.js';
 import {
   buildFieldEquipmentReport, buildMatrix, FIELD_EQUIPMENT_SPEC, groupDetail,
@@ -32,11 +32,8 @@ const MODEL = {
 const sel = (lists: Record<string, string[]> = {}, extra: Partial<FilterSelection> = {}): FilterSelection => ({ lists, searches: {}, ...extra });
 
 describe('Equipamentos para campo · regras', () => {
-  it('os 9 modelos acompanhados; os visuais de usados por mês/dia mostram 7', () => {
+  it('os 9 modelos acompanhados', () => {
     assert.equal(FIELD_EQUIPMENT_MODELS.length, 9);
-    assert.equal(USED_EQUIPMENT_MATRIX_MODELS.length, 7);
-    assert.ok(USED_EQUIPMENT_MATRIX_MODELS.every((m) => (FIELD_EQUIPMENT_MODELS as readonly string[]).includes(m)));
-    assert.ok(!USED_EQUIPMENT_MATRIX_MODELS.includes(H3601));
   });
 
   it('a data perde a hora e a quebra de linha da ocorrência vira espaço', () => {
@@ -90,12 +87,13 @@ describe('Equipamentos para campo · matrizes e tabelas', () => {
     assert.deepEqual([f6600?.values.novos, f6600?.values.usados], [2, 1]);
   });
 
-  it('novos por mês: modelo com mais envios primeiro; usados por mês sem os 2 modelos fora do filtro do visual', () => {
+  it('novos por mês: modelo com mais envios primeiro; usados por mês com os 9 modelos, o mesmo total do topo', () => {
     const r = buildFieldEquipmentReport(MODEL, sel());
     assert.equal(r.newByMonth.rows[0]?.key, F6600);
-    assert.ok(!r.usedByMonth.rows.some((n) => n.key === H3601));
-    assert.equal(r.usedByMonth.total, 2);
-    assert.equal(r.pie[1]?.value, 3, 'a pizza mostra os 9 modelos');
+    assert.ok(r.usedByMonth.rows.some((n) => n.key === H3601));
+    assert.equal(r.usedByMonth.total, 3);
+    assert.equal(r.usedDaily.total, 3);
+    assert.equal(r.pie[1]?.value, r.usedByMonth.total, 'o total de usados é um só na tela');
   });
 
   it('dia a dia: mês em ordem de calendário e colunas pelo dia do mês', () => {

@@ -240,23 +240,6 @@ export const FIELD_EQUIPMENT_MODELS = [
 ] as const;
 
 /**
- * Filtro dos dois visuais de USADOS por mês e dia a dia ("Equipamentos Usados
- * enviados a campo" e "Relatório Movimentações Equipamentos Usados - Dia a
- * Dia"): 7 dos 9 modelos — ficam de fora o F670L RE3023 e o mesh H3601PE.
- * Os outros visuais de usados (pizza, tabelas por data e por tipo, detalhe)
- * mostram os 9.
- */
-export const USED_EQUIPMENT_MATRIX_MODELS: readonly string[] = [
-  'ONU GPON WIFI 6 ZTE F6600P AX3000 4 ANTENAS V9.0',
-  'ONU GPON WIFI 6 ZTE F6600P AX3000 4 ANTENAS V9.0 P0625',
-  'ONU GPON WIFI ZTE F670L AC1200 2 ANTENAS V1.1 - RE907',
-  'ONU GPON WIFI ZTE F670L AC1200 2 ANTENAS V9.0 - RE947',
-  'ONU GPON WIFI ZTE F680 AC2000 6 ANTENAS V6.0 - RE913',
-  'ROTEADOR WIFI ZTE PRO MESH AC1200 H198A 2 ANTENAS - RE914',
-  'ROTEADOR WIFI ZTE PRO MESH AC1200 H199A 4 ANTENAS - RE942',
-];
-
-/**
  * Base do responsável pela CIDADE dele (coluna DAX BASE2 do Power BI "LOG -
  * Objetos em Carga"). O relatório também usava uma planilha de equipes; por
  * decisão da área (04/11/2026) as telas "em carga" mostram todo mundo e a base

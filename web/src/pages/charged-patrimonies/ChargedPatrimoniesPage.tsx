@@ -13,14 +13,12 @@ import { brl, int, labelDate } from '../../utils/format';
 /** Os slicers da página "SALDO PATRIMÔNIO", na ordem do relatório. */
 const FIELDS: FilterField[] = [
   { type: 'list', key: 'base', label: 'Base' },
-  { type: 'list', key: 'description', label: 'Descrição' },
+  { type: 'list', key: 'description', label: 'Item' },
   { type: 'list', key: 'holder', label: 'Responsável' },
   // "ATIVO?" do Power BI: o responsável é usuário ativo do Voalle
   { type: 'list', key: 'active', label: 'Colaborador ativo?' },
   { type: 'list', key: 'productCode', label: 'Código' },
   // cadastro do patrimônio no Voalle (p.active / p.deleted)
-  { type: 'list', key: 'itemActive', label: 'Patrimônio ativo?' },
-  { type: 'list', key: 'itemDeleted', label: 'Patrimônio deletado?' },
 ];
 
 const DETAIL_COLUMNS: Column<ChargedPatrimonyRow>[] = [

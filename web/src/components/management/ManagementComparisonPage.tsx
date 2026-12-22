@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ScreenBar } from '../layout/PageNav';
 import { ErrorBanner, Loading } from '../ui/States';
 import { useReport } from '../../hooks/useReport';
 import type { ComparisonKind } from '../../services/types';
@@ -22,7 +23,8 @@ const NO_FILTERS = {};
 export function ManagementComparisonPage({ report, loadingText, historyNote, intro, notes, format = int }: ManagementComparisonPageProps) {
   const { data, error, isPending } = useReport(report, NO_FILTERS);
   return (
-    <main className="page sem-filtros">
+    <main className="page">
+      <ScreenBar />
       {error && <ErrorBanner error={error} />}
       {isPending && !data && <Loading text={loadingText} />}
       {data && <ComparisonDashboard report={data} historyNote={historyNote} intro={intro} notes={notes} format={format} />}

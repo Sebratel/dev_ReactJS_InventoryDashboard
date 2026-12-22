@@ -3,12 +3,14 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { TopBar } from './components/layout/TopBar';
 import { Loading } from './components/ui/States';
 import { useSession } from './context/SessionContext';
+import { FIELD_EQUIPMENT_PATHS } from './components/layout/pages';
 import LoginPage from './pages/login/LoginPage';
 
 // cada tela num pedaço próprio do bundle: quem abre a capa não baixa o Recharts das outras
 const CoverPage = lazy(() => import('./pages/cover/CoverPage'));
 const ProductStockAlertsPage = lazy(() => import('./pages/product-stock-alerts/ProductStockAlertsPage'));
 const PatrimonyStockAlertsPage = lazy(() => import('./pages/patrimony-stock-alerts/PatrimonyStockAlertsPage'));
+const PatrimonyStatusPage = lazy(() => import('./pages/patrimony-status/PatrimonyStatusPage'));
 const PatrimonyPackingListsPage = lazy(() => import('./pages/patrimony-packing-lists/PatrimonyPackingListsPage'));
 const PatrimonyAllocationsPage = lazy(() => import('./pages/patrimony-allocations/PatrimonyAllocationsPage'));
 const ProductPackingListsPage = lazy(() => import('./pages/product-packing-lists/ProductPackingListsPage'));
@@ -41,6 +43,7 @@ export default function App() {
           <Route path="/capa" element={<CoverPage />} />
           <Route path="/produtos/alerta-estoque" element={<ProductStockAlertsPage />} />
           <Route path="/patrimonios/alerta-estoque" element={<PatrimonyStockAlertsPage />} />
+          <Route path="/patrimonios/status" element={<PatrimonyStatusPage />} />
           <Route path="/patrimonios/romaneio" element={<PatrimonyPackingListsPage />} />
           <Route path="/patrimonios/alocacao" element={<PatrimonyAllocationsPage />} />
           <Route path="/produtos/romaneio" element={<ProductPackingListsPage />} />
@@ -48,7 +51,9 @@ export default function App() {
           <Route path="/patrimonios/em-carga" element={<ChargedPatrimoniesPage />} />
           <Route path="/produtos/em-carga" element={<ChargedProductsPage />} />
           <Route path="/compras/lancamento-e-saldos" element={<PurchaseOrdersPage />} />
-          <Route path="/controle/equipamentos-campo" element={<FieldEquipmentPage />} />
+          <Route path={FIELD_EQUIPMENT_PATHS.summary} element={<FieldEquipmentPage view="summary" />} />
+          <Route path={FIELD_EQUIPMENT_PATHS.daily} element={<FieldEquipmentPage view="daily" />} />
+          <Route path={FIELD_EQUIPMENT_PATHS.packings} element={<FieldEquipmentPage view="packings" />} />
           <Route path="/laboratorio/entrada-saida" element={<LabMovementsPage />} />
           <Route path="/configuracoes/controle-estoque" element={<StockControlsPage />} />
           <Route path="/administracao" element={<AdminPage />} />
