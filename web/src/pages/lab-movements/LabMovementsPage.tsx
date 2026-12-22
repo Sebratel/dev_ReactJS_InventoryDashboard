@@ -19,8 +19,8 @@ import { dec1, int, labelDate, labelDateTime, labelDay, labelMonth } from '../..
 const FIELDS: FilterField[] = [
   { type: 'period', label: 'Data' },
   { type: 'list', key: 'item', label: 'Item' },
-  { type: 'list', key: 'lab', label: 'Dash laboratório' },
-  { type: 'list', key: 'warehouse', label: 'Dash almox' },
+  { type: 'list', key: 'lab', label: 'Laboratório' },
+  { type: 'list', key: 'warehouse', label: 'Almoxarifado' },
   { type: 'search', key: 'patrimonyTag', label: 'Patrimônio' },
 ];
 

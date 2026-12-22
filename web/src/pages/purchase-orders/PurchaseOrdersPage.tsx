@@ -19,12 +19,11 @@ const FIELDS: FilterField[] = [
   { type: 'list', key: 'item', label: 'Item' },
   { type: 'list', key: 'base', label: 'Base' },
   { type: 'list', key: 'supplier', label: 'Fornecedor' },
-  { type: 'list', key: 'status', label: 'Status' },
+  { type: 'list', key: 'status', label: 'Status do pedido' },
   { type: 'list', key: 'orderNumber', label: 'Nº pedido' },
-  { type: 'list', key: 'requestedBy', label: 'Pessoa' },
+  { type: 'list', key: 'requestedBy', label: 'Solicitante' },
   { type: 'list', key: 'updatesStock', label: 'Atualiza estoque?' },
   { type: 'list', key: 'generatesPatrimony', label: 'Gera patrimônio?' },
-  { type: 'list', key: 'deleted', label: 'Deletado?' },
 ];
 
 /**

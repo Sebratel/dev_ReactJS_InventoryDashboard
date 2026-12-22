@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { UrlFilters } from '../../hooks/useUrlFilters';
 import type { FilterOptions } from '../../services/types';
 import { labelDate } from '../../utils/format';
+import { ScreenSwitch } from '../layout/PageNav';
 import { Icon } from '../ui/Icon';
 import { ListFilter } from './ListFilter';
 import { PeriodFilter } from './PeriodFilter';
@@ -80,6 +81,7 @@ export function FilterBar({
 
   return (
     <div className={`filtros${section ? ' secao' : ''}`}>
+      {!section && <ScreenSwitch />}
       <span className="rotulo">{label}</span>
       {fields.map((field) => {
         if (field.type === 'period') {

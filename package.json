@@ -1,6 +1,6 @@
 {
   "name": "inventory-dashboard",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Estoque Sebratel (réplica dos relatórios de logística do Power BI em React + Vite)",
   "scripts": {

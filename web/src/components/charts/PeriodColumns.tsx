@@ -50,30 +50,37 @@ export function PeriodColumns({ data, name, labelOf, tooltipLabelOf }: PeriodCol
 
   return (
     <AutoSizer>
-      {({ width, height }) => (
-        <ComposedChart width={width} height={height} data={data} margin={{ top: dense ? 12 : 28, right: 12, bottom: 4, left: 4 }}>
-          <CartesianGrid vertical={false} stroke={colors.grid} strokeDasharray="4 4" />
-          <XAxis
-            dataKey="key"
-            tickFormatter={labelOf}
-            tick={{ fontSize: dense ? 9.5 : 11, fontWeight: 700, fill: colors.ink }}
-            axisLine={false}
-            tickLine={false}
-            interval={dense ? Math.ceil(data.length / 20) : 0}
-            angle={dense ? -35 : 0}
-            textAnchor={dense ? 'end' : 'middle'}
-            height={dense ? 42 : 22}
-          />
-          <YAxis hide domain={[0, (d: number) => d * 1.18]} />
-          <Tooltip cursor={{ fill: colors.cursor }} content={<ChartTooltip labelFormatter={tooltipLabelOf ?? labelOf} />} />
-          <Bar dataKey="value" name={name} maxBarSize={dense ? 22 : 54} radius={[4, 4, 0, 0]} isAnimationActive={false}>
-            {data.map((d) => (
-              <Cell key={d.key} fill={gradient(d.value, min, max, colors.goldLight, colors.gold)} />
-            ))}
-            {!dense && <LabelList dataKey="value" content={chip} />}
-          </Bar>
-        </ComposedChart>
-      )}
+      {({ width, height }) => {
+        // largura de cada coluna: com pouco espaço, o eixo mostra uma data sim, outra não,
+        // e o número sai de cima das colunas (fica no tooltip) — senão os rótulos se encavalam
+        const perPeriod = (width - 16) / Math.max(data.length, 1);
+        const showChips = !dense && perPeriod >= 34;
+        const tickInterval = dense ? Math.ceil(data.length / 20) : perPeriod < 40 ? Math.ceil(40 / perPeriod) - 1 : 0;
+        return (
+          <ComposedChart width={width} height={height} data={data} margin={{ top: showChips ? 28 : 12, right: 12, bottom: 4, left: 4 }}>
+            <CartesianGrid vertical={false} stroke={colors.grid} strokeDasharray="4 4" />
+            <XAxis
+              dataKey="key"
+              tickFormatter={labelOf}
+              tick={{ fontSize: dense ? 9.5 : 11, fontWeight: 700, fill: colors.ink }}
+              axisLine={false}
+              tickLine={false}
+              interval={tickInterval}
+              angle={dense ? -35 : 0}
+              textAnchor={dense ? 'end' : 'middle'}
+              height={dense ? 42 : 22}
+            />
+            <YAxis hide domain={[0, (d: number) => d * 1.18]} />
+            <Tooltip cursor={{ fill: colors.cursor }} content={<ChartTooltip labelFormatter={tooltipLabelOf ?? labelOf} />} />
+            <Bar dataKey="value" name={name} maxBarSize={dense ? 22 : 54} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+              {data.map((d) => (
+                <Cell key={d.key} fill={gradient(d.value, min, max, colors.goldLight, colors.gold)} />
+              ))}
+              {showChips && <LabelList dataKey="value" content={chip} />}
+            </Bar>
+          </ComposedChart>
+        );
+      }}
     </AutoSizer>
   );
 }

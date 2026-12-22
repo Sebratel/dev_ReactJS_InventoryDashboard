@@ -7,13 +7,11 @@ import { useReport } from '../../hooks/useReport';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
 
 const FIELDS: FilterField[] = [
-  { type: 'list', key: 'productCode', label: 'Código produto' },
-  { type: 'list', key: 'category', label: 'Categoria' },
-  { type: 'list', key: 'base', label: 'Bases operacionais' },
+  { type: 'list', key: 'productCode', label: 'Código' },
   { type: 'list', key: 'description', label: 'Item' },
+  { type: 'list', key: 'category', label: 'Categoria' },
+  { type: 'list', key: 'base', label: 'Base' },
   // cadastro do produto no Voalle (service_products)
-  { type: 'list', key: 'active', label: 'Ativo?' },
-  { type: 'list', key: 'deleted', label: 'Deletado?' },
 ];
 
 /** "PRODUTOS - ALERTA ESTOQUE": só produtos do cadastro de controle de estoque (Configuração). */

@@ -6,13 +6,13 @@ import { useTheme } from '../../context/ThemeContext';
 import type { Comparison, ComparisonKind, ComparisonReport, SeriesDefinition } from '../../services/types';
 import { int, labelMonth, pct, signedPct, signedPoints } from '../../utils/format';
 
-/** Os cinco gráficos de comparação, na ordem e com os títulos do Power BI. */
-const KINDS: { kind: ComparisonKind; title: string; className: string }[] = [
-  { kind: 'months', title: 'Comparação entre meses', className: 'v-ger' },
-  { kind: 'monthsYearAgo', title: 'Comparação entre meses (ano anterior)', className: 'v-ger' },
-  { kind: 'years', title: 'Comparação entre anos', className: 'v-ger v-ger-ano' },
-  { kind: 'quarters', title: 'Comparação entre trimestres', className: 'v-ger' },
-  { kind: 'quartersYearAgo', title: 'Comparação entre trimestres (ano anterior)', className: 'v-ger' },
+/** As cinco comparações, na ordem do Power BI (mês, mês x ano anterior, trimestre, trimestre x ano anterior, ano). */
+const KINDS: { kind: ComparisonKind; title: string }[] = [
+  { kind: 'months', title: 'Mês contra o anterior' },
+  { kind: 'monthsYearAgo', title: 'Mês contra o mesmo do ano passado' },
+  { kind: 'quarters', title: 'Trimestre contra o anterior' },
+  { kind: 'quartersYearAgo', title: 'Trimestre contra o mesmo do ano passado' },
+  { kind: 'years', title: 'Ano contra o anterior' },
 ];
 
 interface ComparisonDashboardProps {
@@ -59,36 +59,44 @@ function Legend({ series, comparison }: { series: SeriesDefinition[]; comparison
 }
 
 /**
- * As telas Gerencial de comparação (Power BI "LOG - Gerencial"): mês,
- * mês x ano anterior e ano em cima (o do ano ocupa as duas linhas), trimestre
- * e trimestre x ano anterior embaixo, e o histórico mês a mês. Cada gráfico
- * leva o cartão de variação no cabeçalho.
+ * As telas Gerencial de comparação (Power BI "LOG - Gerencial"). Cada
+ * comparação é DOIS números — no Power BI, um gráfico de duas barras —, então
+ * aqui vira um cartão: o período anterior, o atual e a variação. Os cinco
+ * cartões ficam numa faixa e o histórico mês a mês, o único gráfico de
+ * verdade, ocupa o resto da tela.
  */
 export function ComparisonDashboard({ report, format = int, historyNote, notes = {}, intro }: ComparisonDashboardProps) {
   const { series } = report;
   return (
     <>
       {intro && <p className="ger-intro">{intro}</p>}
-      <div className="grid linha-ger">
-        {KINDS.map(({ kind, title, className }) => {
+      <div className="ger-cartoes">
+        {KINDS.map(({ kind, title }) => {
           const c = report.comparisons[kind];
           return (
-            <Visual
-              key={kind}
-              title={title}
-              subtitle={`${c.previous.label} × ${c.current.label}${notes[kind] ? ` · ${notes[kind]}` : ''}`}
-              className={className}
-              actions={<ChangeBadge value={c.change} />}
-            >
-              <div className="ger-grafico">
-                <ComparisonColumns data={[c.previous, c.current]} series={series} format={format} />
+            <section key={kind} className="ger-cartao" aria-label={title}>
+              <header>
+                <h3>{title}</h3>
+                <ChangeBadge value={c.change} />
+              </header>
+              <div className="ger-valores">
+                <span className="anterior" title={c.previous.label}>
+                  <small>{c.previous.label}</small>
+                  {format(c.previous.total)}
+                </span>
+                <span className="seta" aria-hidden="true">→</span>
+                <span className="atual" title={c.current.label}>
+                  <small>{c.current.label}</small>
+                  <b>{format(c.current.total)}</b>
+                </span>
               </div>
+              {notes[kind] && <p className="ger-nota">{notes[kind]}</p>}
               <Legend series={series} comparison={c} />
-            </Visual>
+            </section>
           );
         })}
       </div>
-      <Visual title="Histórico" subtitle={historyNote}>
+      <Visual title="Histórico" subtitle={historyNote} className="v-ger-historico">
         {report.history.length
           ? <ComparisonColumns data={report.history} series={series} format={format} labelOf={(p) => labelMonth(p.key)} />
           : <Empty />}

@@ -15,8 +15,8 @@ import { int, labelDate } from '../../utils/format';
 
 const FIELDS: FilterField[] = [
   { type: 'period', label: 'Data do consumo' },
-  { type: 'list', key: 'productCode', label: 'Código produto' },
-  { type: 'list', key: 'product', label: 'Produto' },
+  { type: 'list', key: 'productCode', label: 'Código' },
+  { type: 'list', key: 'product', label: 'Item' },
   { type: 'list', key: 'base', label: 'Base' },
   { type: 'list', key: 'supplier', label: 'Fornecedor' },
   { type: 'list', key: 'receiver', label: 'Recebedor' },
