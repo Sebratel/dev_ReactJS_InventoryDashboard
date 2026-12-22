@@ -22,6 +22,8 @@ export type SessionEndReason = 'EXPIRED' | 'LOGOUT';
 const LEGACY_STORAGE_KEY = 'inventory-dashboard.auth';
 
 let auth: Auth | null = null;
+/** painel do HUBBI: não há sessão do Firebase; quem segura a sessão é o HUBBI */
+let hubbiSession = false;
 let initializing: Promise<Auth> | null = null;
 let renewing: Promise<string> | null = null;
 const sessionEndListeners = new Set<(reason: SessionEndReason) => void>();
@@ -111,8 +113,13 @@ export function renewIdToken(): Promise<string> {
   return renewing;
 }
 
+/** O painel está dentro do HUBBI: um 401 encerra a tela (a sessão do HUBBI venceu), sem Firebase. */
+export function markHubbiSession(): void {
+  hubbiSession = true;
+}
+
 export function endSession(reason: SessionEndReason): void {
-  if (!auth?.currentUser && reason === 'EXPIRED') return;
+  if (!hubbiSession && !auth?.currentUser && reason === 'EXPIRED') return;
   const instance = auth;
   if (instance) {
     void import('@firebase/auth').then(({ signOut }) => signOut(instance)).catch(() => undefined);

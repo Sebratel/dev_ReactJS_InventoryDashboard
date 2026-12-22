@@ -42,7 +42,8 @@ describe('API', () => {
 
   it('configuração do login é pública e não tem segredo', async () => {
     const body = await (await fetch(`${base}/auth/config`)).json() as { data: Record<string, unknown> };
-    assert.deepEqual(Object.keys(body.data).sort(), ['allowedDomain', 'enabled', 'firebase']);
+    assert.deepEqual(Object.keys(body.data).sort(), ['allowedDomain', 'enabled', 'firebase', 'mode']);
+    assert.equal(body.data.mode, 'firebase');
     // só a configuração web do Firebase, que é pública; authDomain padrão = <projeto>.firebaseapp.com
     assert.deepEqual(body.data.firebase, {
       apiKey: 'chave-web-ficticia',

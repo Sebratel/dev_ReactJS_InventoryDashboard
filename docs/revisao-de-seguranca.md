@@ -299,3 +299,53 @@ Aba nova (Power BI "LAB - Produtividade Laboratório") em Outras áreas, na carg
 - **Sem planilha:** a planilha Google de apontamentos do laboratório (abas ocultas do
   relatório) não é lida.
 
+
+# Painel do HUBBI e correções de configuração (22/12/2026, 1.4.0)
+
+Em produção o painel abre só pelo HUBBI (`bi.sebratel.net.br/painel/materiais/`), como painel
+remoto: a stack continua aqui, com a porta só em `172.17.0.1`, e o HUBBI encaminha com a chave.
+
+## Controles
+
+- **Trava por chave** (`server/src/common/auth/hubbi-panel.ts`): com `PANEL_KEY`, todo pedido sem
+  `X-Hubbi-Panel-Key` idêntica leva 403, inclusive a tela e os arquivos dela; só o health fica
+  aberto (healthcheck). Comparação por SHA-256 + `timingSafeEqual` (sem vazar tamanho nem
+  prefixo pelo tempo).
+- **Identidade:** `X-Hubbi-User-Email` só vale com a chave certa. Bearer do Firebase não
+  substitui a chave (testado). Papel e Gerencial continuam no cadastro de usuários do painel.
+- **Rede:** `WEB_BIND=172.17.0.1`: de fora do host ninguém alcança a porta; quem alcança sem a
+  chave leva 403.
+- **`<base>` do index.html:** vem do `X-Forwarded-Prefix` só com a chave e só no formato
+  `/painel/<slug>` (regex); qualquer outro valor vira `/` (testado com `//evil.com`, aspas e `..`).
+- **CSP no modo HUBBI:** `frame-ancestors 'self'`, sem domínios do Google; COOP padrão.
+- **Rate limit:** chave = e-mail quando vem pelo HUBBI (senão todos dividiriam o IP do HUBBI).
+
+## Corrigidos
+
+| Severidade | Achado | Correção |
+|---|---|---|
+| MÉDIA | `ALLOWED_DOMAIN=` vazio (ou só `@`) desligava a trava de domínio: qualquer conta Google verificada entrava | Vazio cai no padrão `sebratel.com.br`; formato validado no boot; a trava não tem mais o `if (domain && …)` e vale também para quem vem pelo HUBBI (testado com `@gmail.com`) |
+| MÉDIA | `AUTH_ENABLED=false` em produção só gerava aviso: todos viravam Admin `dev@local` | Produção sem login (`AUTH_ENABLED=false`, ou sem `PANEL_KEY` nem Firebase) encerra no boot |
+| BAIXA | Porta publicada em todas as interfaces com `TRUST_PROXY=1` (dava para forjar `X-Forwarded-For` e burlar o rate limit) | `WEB_BIND` no compose (172.17.0.1 em produção) |
+| BAIXA | `DB_VOALLE_SSL` não chegava ao contêiner (TLS impossível de ligar pela stack) | Repassada no compose |
+
+## Testes
+
+- `server/test/hubbi-panel.test.ts` (12): 403 sem chave em tela/arquivos/API, chave errada do
+  mesmo tamanho, Bearer sem chave, e-mail do HUBBI com papel do cadastro, 403 de Padrão em
+  rota de Admin e no Gerencial, e-mail inválido = 401, domínio padrão com `ALLOWED_DOMAIN=`,
+  `/auth/config` sem Firebase, `<base>` com e sem prefixo, prefixo malicioso, CSP.
+- `web/src/utils/panelPath.test.ts`: prefixo do painel a partir do endereço.
+- CI (`imagem`): a stack sobe com `PANEL_KEY` como em produção e confere 403 sem chave, o
+  `<base>` do painel e o papel vindo do HUBBI.
+- Ponta a ponta local: servidor compilado em `NODE_ENV=production` atrás de um proxy que imita
+  o do HUBBI, Chrome abrindo `/painel/materiais/produtos/alerta-estoque` direto (F5 em rota de
+  dois níveis): tela montada, nenhum pedido fora de `/painel/materiais/`, navegação mantém o
+  prefixo, usuário = e-mail do HUBBI, sem "Sair" (9/9).
+
+## Riscos aceitos
+
+| Severidade | Item | Observação |
+|---|---|---|
+| BAIXA | A chave viaja em http entre o HUBBI e o painel | Só dentro do host (ponte do Docker, 172.17.0.1) |
+| BAIXA | Quem tiver a chave e acesso ao host se passa por qualquer pessoa | A chave fica no Vault e nas duas stacks; trocar as duas juntas |

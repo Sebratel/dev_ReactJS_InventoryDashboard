@@ -179,17 +179,49 @@ produção.
 | | Staging | Produção |
 |---|---|---|
 | Branch | `staging` | `main` |
-| Endereço (Nginx Proxy Manager → `host:3012`) | `https://inventario-staging-dashboard.sebratel.net.br` | `https://inventario-dashboard.sebratel.net.br` |
-| Stack no Portainer | `dev_reactjs_inventorydashboard` (= repositório em minúsculas) | idem, no host de produção |
+| Endereço | — (não publicado; a 3012 da staging é do `isapainel`) | **só pelo HUBBI**: `https://bi.sebratel.net.br/painel/materiais/` |
+| Stack no Portainer | `dev_reactjs_inventorydashboard` (= repositório em minúsculas) | idem, no host de produção (.247) |
 | Container | `dev_reactjs_inventorydashboard-frontend-1` | idem |
-| Porta do host | **3012** (Frontend / Web UI, a mesma nos dois — planilha de portas) | **3012** |
+| Porta do host | **3012** (Frontend / Web UI — planilha de portas) | **3012 só em 172.17.0.1** (`WEB_BIND`) |
+
+### Painel do HUBBI (produção, desde 1.4.0)
+
+Em produção o Estoque **não tem endereço próprio**: abre só pelo cartão do HUBBI, como a Agenda
+do Dia e o VDS. O código continua neste repositório e na stack dele; o HUBBI só encaminha
+(`panels/materiais/hubbi-panel.json` no `dev_HUBBI`, painel remoto — nada do Estoque roda
+dentro do contêiner do HUBBI).
+
+```
+navegador ─► bi.sebratel.net.br/painel/materiais/…  (HUBBI: sessão do cartão + acesso reconferido)
+             └─► http://172.17.0.1:3012/…  + X-Hubbi-Panel-Key, X-Hubbi-User-Email, X-Forwarded-Prefix
+```
+
+| Variável | Stack do Estoque | Stack do HUBBI (274) |
+|---|---|---|
+| Endereço | `WEB_BIND=172.17.0.1` (a porta abre só na ponte do Docker) | `MATERIAIS_PANEL_URL=http://172.17.0.1:3012` |
+| Chave | `PANEL_KEY` | `MATERIAIS_PANEL_KEY` (mesmo valor; Vault `apis/hubbi`, campo `materiais_panel_key`) |
+
+- **Com `PANEL_KEY`:** pedido sem a chave idêntica leva **403** (inclusive a tela), menos o
+  `/api/v1/health`. Quem é a pessoa vem do `X-Hubbi-User-Email`; o **papel** (Padrão, Edição,
+  Admin) e o Gerencial continuam vindo da tela de Administração deste painel. O login do
+  Firebase não é usado (o HUBBI tira `Authorization` e `Cookie` no caminho).
+- **Endereços:** o build é relativo (`base: './'`); o servidor põe no index.html o
+  `<base href="/painel/materiais/">` (só com a chave e no formato do HUBBI) e o front lê o
+  prefixo do endereço (`web/src/utils/panelPath.ts`) para rotas, API e imagens.
+- **CSP:** `frame-ancestors 'self'` (o HUBBI embute na mesma origem); sem domínios do Google.
+- **Rate limit** por pessoa (todos chegam do IP do HUBBI).
+- **Trocar a chave:** as duas stacks juntas (Estoque e HUBBI), senão o painel dá 403.
+- **Emergência:** `PANEL_KEY` e `WEB_BIND` vazias na stack do Estoque devolvem o modo antigo
+  (login próprio do Firebase, porta em todas as interfaces) — exige `FIREBASE_*` na stack.
+- **Produção não sobe sem login:** sem `PANEL_KEY` nem Firebase, ou com `AUTH_ENABLED=false`,
+  o servidor encerra no boot.
 
 ```bash
 docker compose -f docker-compose.portainer.yml up -d --build
 ```
 
-- **Versão:** `1.3.0`, a mesma no `package.json` (raiz, `server/`, `web/`), nos
-  `package-lock.json` e na tag da imagem (`inventory-dashboard:${APP_VERSION:-1.3.0}`);
+- **Versão:** `1.4.0`, a mesma no `package.json` (raiz, `server/`, `web/`), nos
+  `package-lock.json` e na tag da imagem (`inventory-dashboard:${APP_VERSION:-1.4.0}`);
   aparece no Portainer e no `/api/v1/health`. Todo commit que sobe para um ambiente leva
   versão **maior** que a dele: troque com `npm run version:set -- X.Y.Z` (patch = correção,
   minor = funcionalidade, major = quebra).
@@ -203,9 +235,10 @@ docker compose -f docker-compose.portainer.yml up -d --build
   (`REFRESH_INTERVAL_MS=10800000`, `LIVE_REFRESH_INTERVAL_MS=300000`,
   `LAB_REFRESH_INTERVAL_MS=21600000`).
 - `TRUST_PROXY=1` atrás do proxy reverso (o rate limit precisa do IP real).
-- **Login:** `FIREBASE_API_KEY` e `FIREBASE_PROJECT_ID` na stack (ver
-  [Login](#login-firebase-authentication)); o domínio público de cada ambiente precisa estar
-  nos **domínios autorizados** do Firebase Authentication.
+- **Login:** em produção, `PANEL_KEY` (ver [Painel do HUBBI](#painel-do-hubbi-produção-desde-140)).
+  Fora do HUBBI, `FIREBASE_API_KEY` e `FIREBASE_PROJECT_ID` na stack (ver
+  [Login](#login-firebase-authentication)); o domínio público precisa estar nos **domínios
+  autorizados** do Firebase Authentication.
 - **Volume `inventory-dashboard-data` em `/app/data`**: guarda o cadastro de controle de
   estoque, os usuários com as permissões e o log de edições. Não remova o volume ao
   recriar a stack. O Compose prefixa o volume com o nome da stack

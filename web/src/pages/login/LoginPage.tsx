@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import { SUPPORT_EMAIL } from '../../config';
 import { useSession } from '../../context/SessionContext';
+import { publicAsset } from '../../utils/panelPath';
 
 function GoogleMark() {
   return (
@@ -11,6 +12,31 @@ function GoogleMark() {
       <path fill="#FBBC05" d="M5.5 9.3 2.9 7.1C1.1 10.4 1.1 14.3 2.9 17.6l2.6-2c-.4-1.2-.4-2.5 0-3.7z" />
       <path fill="#4285F4" d="M12 5.8c1.7 0 3.2.6 4.4 1.8l3.3-3.3C16.5 2.1 14.4 1 12 1 7.9 1 4.2 3.2 2.9 7.1l2.6 2C6.5 7.4 9.1 5.8 12 5.8z" />
     </svg>
+  );
+}
+
+/**
+ * Painel do HUBBI: não há login aqui. Esta tela só aparece quando o HUBBI não
+ * mandou quem é a pessoa (sessão do cartão vencida ou aberto fora do HUBBI).
+ */
+function HubbiNotice({ expired, bootError }: { expired: boolean; bootError: string | null }) {
+  return (
+    <>
+      <header>
+        <span className="etiqueta">Estoque Sebratel</span>
+        <h1>{expired ? 'Sessão encerrada' : 'Abra pelo HUBBI'}</h1>
+        <p>Este painel abre só pelo HUBBI, com a sua conta de lá.</p>
+      </header>
+      <div className="login-aviso">
+        <div className="icone"><Icon name={expired ? 'relogio' : 'cadeado'} size={17} /></div>
+        <div>
+          {expired ? 'A sessão do painel venceu.' : 'Não foi possível confirmar quem está acessando.'}
+          <span>Volte para Meus dashboards e abra o cartão de novo.</span>
+        </div>
+      </div>
+      {bootError && <div className="banner error" role="alert"><Icon name="alerta" size={14} /> {bootError}</div>}
+      <a className="botao-google" href="/" target="_top">Ir para Meus dashboards</a>
+    </>
   );
 }
 
@@ -41,7 +67,7 @@ export default function LoginPage() {
       <div className="login-conteudo">
         <section className="login-marca">
           <div className="login-marca-topo">
-            <img src="/logo-circular-sebratel.png" alt="" width={46} height={46} />
+            <img src={publicAsset('logo-circular-sebratel.png')} alt="" width={46} height={46} />
             <span>Estoque Sebratel</span>
           </div>
           <h2>Estoque, Romaneios, Entradas e Alocações <span>de Produtos e Patrimônios</span></h2>
@@ -49,31 +75,35 @@ export default function LoginPage() {
         </section>
         <section className="login-card-wrap">
           <div className="login-card">
-            <header>
-              <span className="etiqueta">Estoque Sebratel</span>
-              <h1>Acessar o dashboard</h1>
-              <p>Entre com a sua conta Google corporativa.</p>
-            </header>
-            {endReason === 'EXPIRED' && !error && (
-              <div className="login-aviso">
-                <div className="icone"><Icon name="relogio" size={17} /></div>
-                <div>Sua sessão expirou. Entre novamente para continuar.</div>
-              </div>
+            {config?.mode === 'hubbi' ? <HubbiNotice expired={endReason === 'EXPIRED'} bootError={bootError} /> : (
+              <>
+                <header>
+                  <span className="etiqueta">Estoque Sebratel</span>
+                  <h1>Acessar o dashboard</h1>
+                  <p>Entre com a sua conta Google corporativa.</p>
+                </header>
+                {endReason === 'EXPIRED' && !error && (
+                  <div className="login-aviso">
+                    <div className="icone"><Icon name="relogio" size={17} /></div>
+                    <div>Sua sessão expirou. Entre novamente para continuar.</div>
+                  </div>
+                )}
+                <div className="login-aviso">
+                  <div className="icone"><Icon name="cadeado" size={17} /></div>
+                  <div>
+                    Domínio liberado: <b>@{domain}</b>
+                    <span>Não é a sua conta? Saia do Google antes de entrar.</span>
+                  </div>
+                </div>
+                {(error || bootError) && (
+                  <div className="banner error" role="alert"><Icon name="alerta" size={14} /> {error ?? bootError}</div>
+                )}
+                <button type="button" className="botao-google" onClick={click} disabled={busy || !config?.firebase}>
+                  <span className="marca">{busy ? <span className="spin"><Icon name="atualizar" size={16} /></span> : <GoogleMark />}</span>
+                  {busy ? 'Autenticando…' : 'Entrar com Google'}
+                </button>
+              </>
             )}
-            <div className="login-aviso">
-              <div className="icone"><Icon name="cadeado" size={17} /></div>
-              <div>
-                Domínio liberado: <b>@{domain}</b>
-                <span>Não é a sua conta? Saia do Google antes de entrar.</span>
-              </div>
-            </div>
-            {(error || bootError) && (
-              <div className="banner error" role="alert"><Icon name="alerta" size={14} /> {error ?? bootError}</div>
-            )}
-            <button type="button" className="botao-google" onClick={click} disabled={busy || !config?.firebase}>
-              <span className="marca">{busy ? <span className="spin"><Icon name="atualizar" size={16} /></span> : <GoogleMark />}</span>
-              {busy ? 'Autenticando…' : 'Entrar com Google'}
-            </button>
             <p className="login-rodape">
               Problemas para acessar? Fale com <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
             </p>

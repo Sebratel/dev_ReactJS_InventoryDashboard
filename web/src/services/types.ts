@@ -36,8 +36,12 @@ export interface FirebasePublicConfig {
   projectId: string;
 }
 
+/** hubbi = painel do HUBBI (sem login próprio); firebase = login com Google; off = sem login (local) */
+export type AuthMode = 'hubbi' | 'firebase' | 'off';
+
 export interface AuthConfig {
   enabled: boolean;
+  mode: AuthMode;
   allowedDomain: string;
   /** null com o login desligado */
   firebase: FirebasePublicConfig | null;

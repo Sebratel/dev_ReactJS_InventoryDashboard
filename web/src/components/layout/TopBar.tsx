@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useDataSources } from '../../hooks/useDataSources';
 import { requestRefresh } from '../../services/dataSourcesService';
 import { cadenceLabel, dataStateOf } from '../../utils/dataState';
+import { publicAsset } from '../../utils/panelPath';
 import { clockTime, labelInstant, timeAgo } from '../../utils/format';
 import { Icon } from '../ui/Icon';
 import { PageNav } from './PageNav';
@@ -67,7 +68,7 @@ export function TopBar() {
 
   const logo = (
     <Link to={COVER_PATH} className="logo" title="Voltar para a capa">
-      <img src="/logo-sebratel.svg" alt="Sebratel" />
+      <img src={publicAsset('logo-sebratel.svg')} alt="Sebratel" />
       <span>ESTOQUE SEBRATEL</span>
     </Link>
   );
@@ -127,7 +128,7 @@ export function TopBar() {
       <header className="topbar topbar-capa">
         {/* sem o logo-botão aqui: ele só leva à capa, e já se está nela */}
         <div className="capa-titulo">
-          <img src="/logo-circular-sebratel.png" alt="" />
+          <img src={publicAsset('logo-circular-sebratel.png')} alt="" />
           <h1>ESTOQUE SEBRATEL</h1>
           <p>Estoque, compras, romaneios e alocações — direto do Voalle</p>
         </div>
