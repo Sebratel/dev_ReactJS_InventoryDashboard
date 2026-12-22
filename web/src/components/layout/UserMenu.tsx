@@ -25,7 +25,8 @@ export function UserMenu() {
             <b>{user.name}</b>
             <span>{user.email}</span>
           </div>
-          {config?.enabled && (
+          {/* no HUBBI quem sai é o HUBBI: aqui não há sessão própria para encerrar */}
+          {config?.mode === 'firebase' && (
             <button type="button" onClick={signOut}>
               <Icon name="sair" size={14} /> Sair
             </button>

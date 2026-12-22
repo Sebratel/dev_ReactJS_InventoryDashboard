@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  // endereços relativos: a mesma imagem serve na raiz e dentro do HUBBI (/painel/<slug>/);
+  // o servidor põe no index.html o <base> do lugar certo
+  base: './',
   build: {
     outDir: 'dist',
     chunkSizeWarningLimit: 1200,

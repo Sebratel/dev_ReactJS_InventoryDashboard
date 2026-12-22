@@ -3,7 +3,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import {
-  endSession, hasSession, initAuth, onSessionEnd, signInWithGoogle, type SessionEndReason,
+  endSession, hasSession, initAuth, markHubbiSession, onSessionEnd, signInWithGoogle, type SessionEndReason,
 } from '../services/authService';
 import { ApiError, onAccessDenied } from '../services/httpClient';
 import { fetchAuthConfig, fetchCurrentUser, recordLogin } from '../services/sessionService';
@@ -62,6 +62,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setConfig(cfg);
         if (!cfg.enabled) {
           setUser(await fetchCurrentUser());
+          return;
+        }
+        // painel do HUBBI: a pessoa já entrou lá; abrir o cartão conta como login
+        if (cfg.mode === 'hubbi') {
+          markHubbiSession();
+          const me = await fetchCurrentUser().catch(() => null);
+          if (alive && me) {
+            setUser(me);
+            void recordLogin().catch(() => undefined);
+          }
           return;
         }
         if (cfg.firebase) await initAuth(cfg.firebase).catch(() => undefined);
