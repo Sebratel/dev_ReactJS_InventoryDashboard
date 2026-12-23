@@ -17,7 +17,7 @@ import {
 import {
   buildPackingHistory, buildPatrimonyStatusPanel, buildPendingTable, PATRIMONY_STATUS_SPEC, pendingTotal,
 } from './patrimony-status.service.js';
-import { LIVE_SOURCE_KEYS } from '../../sources/live-refresh.job.js';
+import { SOURCES } from '../../sources/source.registry.js';
 import { buildFieldEquipmentReport, FIELD_EQUIPMENT_SPEC } from './field-equipment.service.js';
 import {
   buildChargedPatrimoniesReport, buildChargedProductsReport, chargedPatrimonySpec, chargedProductSpec,
@@ -127,7 +127,7 @@ reportsRouter.get('/purchase-orders', requireReportScreen('purchase-orders'), (r
   let data = getCached<ReturnType<typeof buildPurchaseOrdersReport>>(key);
   if (data === undefined) {
     const readAt = getSourceStatuses()
-      .filter((s) => LIVE_SOURCE_KEYS.includes(s.key))
+      .filter((s) => s.key === SOURCES.itemBalances.key || s.key === SOURCES.purchaseOrders.key)
       .map((s) => s.updatedAt)
       .filter((v): v is string => v !== null)
       .sort()[0] ?? null;

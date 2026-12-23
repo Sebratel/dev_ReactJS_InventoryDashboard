@@ -8,7 +8,7 @@ import {
 import { ApiError, onAccessDenied } from '../services/httpClient';
 import { fetchAuthConfig, fetchCurrentUser, recordLogin } from '../services/sessionService';
 import type { AuthConfig, SessionUser } from '../services/types';
-import { canSeePage } from '../components/layout/pages';
+import { PRODUCTIVITY_PATH, canSeePage } from '../components/layout/pages';
 
 interface SessionValue {
   config: AuthConfig | null;
@@ -21,6 +21,8 @@ interface SessionValue {
   hasManagement: boolean;
   /** a pessoa vê esta tela (Configurações · Acesso por tela + Gerencial)? */
   canSee: (path: string) => boolean;
+  /** ajusta a lista da Produtividade almox (Configurações): quem vê a tela dela */
+  canEditStaff: boolean;
   signIn: () => Promise<void>;
   signOut: () => void;
 }
@@ -150,6 +152,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SessionValue>(() => {
     const hasManagement = user?.role === 'ADMIN' || user?.managementAccess === true;
     const screens = user?.screens;
+    const canSee = (path: string) => canSeePage(path, { screens, hasManagement });
     return {
       config,
       user,
@@ -158,7 +161,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       endReason,
       isAdmin: user?.role === 'ADMIN',
       hasManagement,
-      canSee: (path: string) => canSeePage(path, { screens, hasManagement }),
+      canSee,
+      canEditStaff: canSee(PRODUCTIVITY_PATH),
       signIn,
       signOut,
     };

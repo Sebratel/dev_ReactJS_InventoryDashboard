@@ -26,6 +26,7 @@ const AdminPage = lazy(() => import('./pages/admin/AdminPage'));
 const InsightsPage = lazy(() => import('./pages/insights/InsightsPage'));
 const CreatedObjectsPage = lazy(() => import('./pages/management/CreatedObjectsPage'));
 const FlatConsumptionPage = lazy(() => import('./pages/management/FlatConsumptionPage'));
+const PreNotesPage = lazy(() => import('./pages/management/PreNotesPage'));
 const ZteMovementsPage = lazy(() => import('./pages/management/ZteMovementsPage'));
 const ZteUsedPage = lazy(() => import('./pages/management/ZteUsedPage'));
 const ObsoleteEquipmentPage = lazy(() => import('./pages/management/ObsoleteEquipmentPage'));
@@ -68,6 +69,7 @@ export default function App() {
           {/* seção Gerencial: sem acesso, a rota leva à capa — e o servidor recusa as consultas */}
           <Route path="/gerencial/objetos-criados" element={guarded('/gerencial/objetos-criados', <CreatedObjectsPage />)} />
           <Route path="/gerencial/consumo-flat" element={guarded('/gerencial/consumo-flat', <FlatConsumptionPage />)} />
+          <Route path="/gerencial/pre-nota" element={guarded('/gerencial/pre-nota', <PreNotesPage />)} />
           <Route path="/gerencial/movimentacoes-zte" element={guarded('/gerencial/movimentacoes-zte', <ZteMovementsPage />)} />
           <Route path="/gerencial/zte-usados" element={guarded('/gerencial/zte-usados', <ZteUsedPage />)} />
           <Route path="/gerencial/equipamentos-obsoletos" element={guarded('/gerencial/equipamentos-obsoletos', <ObsoleteEquipmentPage />)} />

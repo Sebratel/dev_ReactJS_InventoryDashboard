@@ -121,7 +121,7 @@ describe('Compras · filtro nos dois sentidos (relacionamento por Código)', () 
 
 describe('Compras · carga ao vivo', () => {
   it('as duas fontes da tela ficam fora da carga horária', () => {
-    assert.deepEqual([...LIVE_SOURCE_KEYS].sort(), ['itemBalances', 'purchaseOrders']);
+    assert.deepEqual([...LIVE_SOURCE_KEYS].sort(), ['itemBalances', 'preNotes', 'purchaseOrders']);
   });
 
   it('leitura igual não gera versão nova; qualquer mudança gera', () => {

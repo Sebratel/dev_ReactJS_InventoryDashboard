@@ -222,9 +222,10 @@ export interface FlatConsumptionSourceRow {
   units: number | null;
 }
 
-/** "PRIMEIRO VÍNCULO": ONUs ZTE novas (primeiro romaneio) por dia. */
+/** "PRIMEIRO VÍNCULO": ONUs ZTE novas (primeiro romaneio) por dia e modelo. */
 export interface ZteDispatchSourceRow {
   day: string;
+  model: string;
   dispatches: number;
 }
 
@@ -248,6 +249,17 @@ export interface PackingProductivitySourceRow {
   month: string;
   description: string | null;
   patrimonies: number;
+}
+
+/** Gerencial · Pré-nota: nota de compra pendente no Voalle, com pedido de compra. */
+export interface PreNoteSourceRow {
+  id: number;
+  document_number: number | string | null;
+  issue_date: string | null;
+  entry_date: string | null;
+  supplier: string | null;
+  total_amount: number | string | null;
+  purchase_order_id: number;
 }
 
 // ------------------------------------------------------------------ laboratório (Power BI "LAB - Produtividade Laboratório")

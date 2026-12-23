@@ -18,6 +18,13 @@ export interface ChartColors {
   chipText: string;
   available: string;
   unavailable: string;
+  /** variação %: subindo, caindo e neutra (as cores da `.variacao`) */
+  upFill: string;
+  upText: string;
+  downFill: string;
+  downText: string;
+  flatFill: string;
+  flatText: string;
 }
 
 const LIGHT: ChartColors = {
@@ -34,6 +41,12 @@ const LIGHT: ChartColors = {
   chipText: '#FFFFFF',
   available: '#7BCA7E',
   unavailable: '#f0a787',
+  upFill: '#DDF3DE',
+  upText: '#1E6B23',
+  downFill: '#FBE0E2',
+  downText: '#8E1B24',
+  flatFill: '#F3F2F1',
+  flatText: '#605E5C',
 };
 
 const DARK: ChartColors = {
@@ -46,6 +59,8 @@ const DARK: ChartColors = {
   cursor: 'rgba(255, 255, 255, 0.06)',
   chipFill: '#ECEAE7',
   chipText: '#252423',
+  flatFill: '#3A3734',
+  flatText: '#C9C5BF',
 };
 
 export const chartColorsFor = (theme: Theme): ChartColors => (theme === 'dark' ? DARK : LIGHT);
