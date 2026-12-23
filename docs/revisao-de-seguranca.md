@@ -153,7 +153,8 @@ trafegar nada enquanto o banco calcula, e firewall/NAT no caminho derruba conex�
 
 # Administração: usuários, permissões e log de edições (04/11/2026)
 
-Tela só para administradores (`/administracao`), no desenho da aba de acessos da
+Tela de administradores (`/administracao`; a aba Produtividade almox também para quem tem o
+Gerencial, ver a seção dele), no desenho da aba de acessos da
 dashboard IA: quem entrou no painel, quem está online, último login/acesso, a permissão
 de cada um (Padrão, Edição, Admin) e o log de edições. Substitui as listas
 `EDITOR_EMAILS`/`ADMIN_EMAILS` como fonte de permissão.
@@ -272,9 +273,15 @@ Seis telas do Power BI "LOG - Gerencial", visíveis só para quem um administrad
 - **Sem vazamento pelo resto da API:** `/data-sources` tira as fontes da seção para quem
   não tem acesso (nem nome, nem quantidade de linhas); no front a linha de abas, os cartões
   da capa e as rotas nem são montados.
-- **Lista da produtividade:** `GET/PUT /productivity-staff` só para administradores; corpo
+- **Lista da produtividade:** `GET/PUT /productivity-staff` para administradores e, desde
+  23/12/2026, para quem tem o Gerencial e vê a tela Produtividade almox (sem um dos dois,
+  403, testado); as outras rotas das Configurações seguem só de Admin; corpo
   validado (até 100 nomes de até 120 caracteres, objeto estrito); troca registrada no log
   com quem entrou e quem saiu.
+- **Pré-nota (23/12/2026):** sétima tela, com tela própria no controle de acesso
+  (`gerencial-pre-nota`). A tela e o CSV ficam em `/management-reports/pre-notes`, atrás da
+  mesma trava (sem login 401; sem o Gerencial ou sem a tela 403, testado), e a fonte some de
+  `/data-sources` para quem não tem o Gerencial. Consulta fixa, só leitura, sem parâmetro.
 - **Consultas:** seis novas, só leitura, com parâmetros (`$1...`, listas por `= ANY`), na
   carga horária e no mesmo pool. A dos ZTE usados foi reescrita com funções de janela: a
   forma direta (subconsulta por linha) passava de 90 s; a nova leva ~8 s e confere com a

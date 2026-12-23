@@ -18,4 +18,14 @@ export const AUTO_REFRESH_MS = 5 * 60_000;
  */
 export const LIVE_STATUS_POLL_MS = 15_000;
 
+/** Impressão da nota de entrada no Voalle (ERP); o final é o id da nota. Pede o login do ERP. */
+export const invoicePrintUrl = (invoiceId: number): string => (
+  `https://erp.sebratel.net.br/invoice_entry_documents/entry_document_print/${invoiceId}`
+);
+
+/** Impressão do pedido de compra no Voalle (ERP); o final é o nº do pedido. Pede o login do ERP. */
+export const purchaseOrderPrintUrl = (orderNumber: number): string => (
+  `https://erp.sebratel.net.br/materials/product_acquisition_requests/product_acquisition_print/${orderNumber}`
+);
+
 export const SUPPORT_EMAIL = 'intel@sebratel.com.br';

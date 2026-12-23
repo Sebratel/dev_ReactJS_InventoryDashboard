@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { StringPool } from '../src/common/helpers/string-pool.js';
 import {
-  buildCreatedObjects, buildFlatConsumption, buildObsoleteFirstDays, buildPackingProductivity, buildZteReturns,
+  buildCreatedObjects, buildFlatConsumption, buildObsoleteFirstDays, buildPackingProductivity, buildZteDispatches, buildZteReturns,
 } from '../src/model/builders/management.builder.js';
 import type { DataModel, DailyValue } from '../src/model/model.types.js';
 import {
@@ -108,7 +108,11 @@ describe('Gerencial · telas', () => {
   ], new StringPool());
   const MODEL = {
     createdObjects: daily([['2025-10-15', 40], ['2026-09-01', 50], ['2026-10-01', 60], ['2026-10-31', 15], ['2026-11-02', 7]]),
-    zteDispatches: daily([['2026-09-02', 14], ['2026-10-02', 5]]),
+    zteDispatches: buildZteDispatches([
+      { day: '2026-10-02', model: 'ONU GPON WIFI 6 ZTE F6600P AX3000 4 ANTENAS V9.0', dispatches: 1 },
+      { day: '2026-10-02', model: 'ONU GPON WIFI ZTE F670L AC1200 2 ANTENAS V9.0 - RE3023', dispatches: 4 },
+      { day: '2026-09-02', model: 'ONU GPON WIFI 6 ZTE F6600P AX3000 4 ANTENAS V9.0', dispatches: 14 },
+    ], new StringPool()),
     zteReturns: zteRows,
     obsoleteFirstDays: ['2024-05-01', '2025-12-20', '2026-09-30', '2026-10-01', '2026-11-03'],
     packingProductivity: [
@@ -150,6 +154,25 @@ describe('Gerencial · telas', () => {
     assert.equal(r.comparisons.years.current.total, 14, 'gráfico do ano: 6 + 8, sem o conserto');
     assert.equal(r.comparisons.years.change, (16 / 10) - 1, 'cartão do ano: com o conserto (16 contra 10)');
     assert.equal(r.history.at(-2)?.total, 8, 'histórico de outubro sem o conserto');
+  });
+
+  it('filtro de modelo das telas ZTE: recorta tudo, sem mexer nas opções nem nas origens', () => {
+    const F6600P = 'ONU GPON WIFI 6 ZTE F6600P AX3000 4 ANTENAS V9.0';
+    const RE3023 = 'ONU GPON WIFI ZTE F670L AC1200 2 ANTENAS V9.0 - RE3023';
+    const only = (...model: string[]) => ({ lists: { model }, searches: {} });
+
+    const all = buildZteMovementsReport(MODEL, TODAY);
+    assert.deepEqual(all.options, { model: [F6600P, RE3023] });
+    const one = buildZteMovementsReport(MODEL, TODAY, only(RE3023));
+    assert.deepEqual(one.comparisons.months.current.values, { used: 5, new: 4 });
+    assert.equal(one.history.at(-2)?.total, 9);
+    assert.deepEqual(one.options, all.options, 'o seletor não filtra a própria lista');
+    assert.deepEqual(buildZteMovementsReport(MODEL, TODAY, only(F6600P, RE3023)).comparisons, all.comparisons, 'todos marcados = sem filtro');
+
+    const used = buildZteUsedReport(MODEL, TODAY, only(RE3023));
+    assert.deepEqual(used.options, { model: [F6600P] }, 'o RE3023 não é desta tela');
+    assert.deepEqual(used.series, buildZteUsedReport(MODEL, TODAY).series);
+    assert.equal(used.comparisons.months.current.total, 0);
   });
 
   it('obsoletos: seriais acumulados até o fim de cada período; histórico dos últimos dois anos', () => {

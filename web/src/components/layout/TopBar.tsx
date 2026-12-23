@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useDataSources } from '../../hooks/useDataSources';
@@ -10,7 +10,7 @@ import { publicAsset } from '../../utils/panelPath';
 import { clockTime, labelInstant, timeAgo } from '../../utils/format';
 import { Icon } from '../ui/Icon';
 import { PageNav } from './PageNav';
-import { COVER_PATH, PAGE_BY_PATH } from './pages';
+import { ADMIN_PATH, COVER_PATH, PAGE_BY_PATH } from './pages';
 import { UserMenu } from './UserMenu';
 
 /**
@@ -28,7 +28,7 @@ export const PANEL_NAME = 'LOG · ESTOQUE SEBRATEL';
 
 export function TopBar() {
   const { pathname } = useLocation();
-  const { isAdmin } = useSession();
+  const { isAdmin, canEditStaff } = useSession();
   const { theme, toggleTheme } = useTheme();
   const current = PAGE_BY_PATH.get(pathname);
   const live = current?.live === true;
@@ -94,6 +94,11 @@ export function TopBar() {
         >
           <Icon name={theme === 'dark' ? 'sol' : 'lua'} size={15} />
         </button>
+        {(isAdmin || canEditStaff) && (
+          <NavLink to={ADMIN_PATH} title="Configurações" aria-label="Configurações" className={({ isActive }) => `icon-btn${isActive ? ' ativo' : ''}`}>
+            <Icon name="engrenagem" size={15} />
+          </NavLink>
+        )}
       </div>
       <UserMenu />
     </div>

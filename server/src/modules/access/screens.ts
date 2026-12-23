@@ -35,6 +35,7 @@ export const SCREENS = [
   { id: 'gerencial-zte-usados', label: 'Gerencial · ZTE usados', group: 'Gerencial', management: true },
   { id: 'gerencial-obsoletos', label: 'Gerencial · equipamentos obsoletos', group: 'Gerencial', management: true },
   { id: 'gerencial-produtividade', label: 'Gerencial · produtividade almox', group: 'Gerencial', management: true },
+  { id: 'gerencial-pre-nota', label: 'Gerencial · pré-nota', group: 'Gerencial', management: true },
   { id: 'controle-estoque', label: 'Configuração · controle de estoque', group: 'Configuração' },
 ] as const satisfies readonly ScreenDefinition[];
 
@@ -65,5 +66,6 @@ export const REPORT_SCREENS: Record<string, readonly ScreenId[]> = {
   'zte-used': ['gerencial-zte-usados'],
   'obsolete-equipment': ['gerencial-obsoletos'],
   'warehouse-productivity': ['gerencial-produtividade'],
+  'pre-notes': ['gerencial-pre-nota'],
   insights: ['insights'],
 };

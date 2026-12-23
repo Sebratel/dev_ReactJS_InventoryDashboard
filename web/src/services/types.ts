@@ -525,6 +525,8 @@ export interface ComparisonReport {
   series: SeriesDefinition[];
   comparisons: Record<ComparisonKind, Comparison>;
   history: PeriodValues[];
+  /** opções dos filtros da tela (só as de ONU ZTE têm filtro) */
+  options?: FilterOptions;
 }
 
 export interface ProductivityMonth {
@@ -551,6 +553,23 @@ export interface ProductivityReport {
     averagePackingsPerPerson: number;
     averagePatrimoniesPerPerson: number;
   };
+}
+
+/** Pré-nota: nota de compra lançada no Voalle e ainda pendente, com pedido de compra. */
+export interface PreNoteRow {
+  id: number;
+  documentNumber: string | null;
+  issueDate: string | null;
+  entryDate: string | null;
+  supplier: string | null;
+  totalAmount: number | null;
+  orderNumber: number;
+}
+
+export interface PreNotesReport {
+  options: FilterOptions;
+  kpis: { notes: number; totalAmount: number };
+  notes: { rows: PreNoteRow[]; total: number; truncated: boolean };
 }
 
 export interface ProductivityStaff {

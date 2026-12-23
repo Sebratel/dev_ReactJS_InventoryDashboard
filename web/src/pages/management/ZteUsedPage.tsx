@@ -1,9 +1,14 @@
+import type { FilterField } from '../../components/filters/FilterBar';
 import { ManagementComparisonPage } from '../../components/management/ManagementComparisonPage';
+import { zteModelLabel } from '../../utils/zteModel';
+
+const FIELDS: FilterField[] = [{ type: 'list', key: 'model', label: 'Modelo', format: zteModelLabel }];
 
 /** "ZTE - USADOS" (Power BI "LOG - Gerencial"): voltas do laboratório por origem. */
 export default function ZteUsedPage() {
   return (
     <ManagementComparisonPage
+      fields={FIELDS}
       report="zte-used"
       loadingText="Carregando os ZTE usados…"
       intro={<>Voltas das ONUs ZTE do laboratório ao almoxarifado, pela <b>origem</b> (a passagem pelo laboratório mais recente antes da volta). Como no Power BI, o conserto interno sai dos gráficos de ano e de histórico, mas conta no cartão de variação.</>}

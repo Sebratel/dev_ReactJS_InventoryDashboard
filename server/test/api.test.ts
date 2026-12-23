@@ -133,6 +133,7 @@ describe('API', () => {
       ['GET', '/management-reports/created-objects'], ['GET', '/management-reports/flat-consumption'],
       ['GET', '/management-reports/zte-movements'], ['GET', '/management-reports/zte-used'],
       ['GET', '/management-reports/obsolete-equipment'], ['GET', '/management-reports/warehouse-productivity'],
+      ['GET', '/management-reports/pre-notes'], ['GET', '/management-reports/pre-notes/exports/detail'],
       ['GET', '/productivity-staff'], ['PUT', '/productivity-staff'],
     ];
     for (const [method, path] of calls) {

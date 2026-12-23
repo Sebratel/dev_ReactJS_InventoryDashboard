@@ -48,19 +48,20 @@ export function publishModel(changes: Partial<Omit<DataModel, 'version' | 'built
   current = { ...current, ...changes, version: current.version + 1, builtAt: new Date().toISOString() };
 }
 
-/** Tabelas da tela de Compras: mesma troca de referência, versão própria (ver `PurchasingModel`). */
+/** Tabelas ao vivo (Compras e Pré-nota): mesma troca de referência, versão própria (ver `PurchasingModel`). */
 let purchasing: PurchasingModel = {
   version: 0,
   builtAt: new Date(0).toISOString(),
   itemBalances: [],
   purchaseOrders: [],
+  preNotes: [],
 };
 
 export function getPurchasingModel(): PurchasingModel {
   return purchasing;
 }
 
-export function publishPurchasing(changes: Partial<Pick<PurchasingModel, 'itemBalances' | 'purchaseOrders'>>): void {
+export function publishPurchasing(changes: Partial<Pick<PurchasingModel, 'itemBalances' | 'purchaseOrders' | 'preNotes'>>): void {
   purchasing = { ...purchasing, ...changes, version: purchasing.version + 1, builtAt: new Date().toISOString() };
 }
 

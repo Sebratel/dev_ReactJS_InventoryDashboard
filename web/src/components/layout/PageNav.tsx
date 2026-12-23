@@ -1,17 +1,21 @@
+import { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
+import { ProductivityStaffEditor } from '../management/ProductivityStaffEditor';
 import { Icon } from '../ui/Icon';
-import { ADMIN_PATH, NAV_TABS, PAGE_BY_PATH, SETTINGS_PATH, tabOf, tabTarget } from './pages';
+import {
+  NAV_TABS, PAGE_BY_PATH, PRODUCTIVITY_PATH, SETTINGS_PATH, showsStockSettings, tabOf, tabTarget,
+} from './pages';
 
 /**
  * Abas do topo, no padrão dos dashboards Sebratel: UMA linha, Capa primeiro,
- * um assunto por aba; a configuração e a administração ficam à direita, com
- * ícone. A troca entre as telas de um assunto é o `ScreenSwitch`, na barra de
+ * um assunto por aba. À direita, com ícone, o botão da tela aberta (Controle de
+ * estoque nos alertas, Ajustar colaboradores na produtividade); as Configurações ficam no TopBar. A troca entre as telas de um assunto é o `ScreenSwitch`, na barra de
  * filtros.
  */
 export function PageNav() {
   const { pathname } = useLocation();
-  const { isAdmin, canSee } = useSession();
+  const { canSee, canEditStaff } = useSession();
   // aba aparece se a pessoa vê ao menos uma tela dela (Gerencial e Acesso por tela)
   const tabs = NAV_TABS.filter((t) => t.paths.some(canSee));
 
@@ -26,17 +30,28 @@ export function PageNav() {
         );
       })}
       <span className="nav-espaco" aria-hidden="true" />
-      {canSee(SETTINGS_PATH) && (
-        <NavLink to={SETTINGS_PATH} className={({ isActive }) => `com-icone${isActive ? ' active' : ''}`}>
-          <Icon name="ajustes" size={13} /> {PAGE_BY_PATH.get(SETTINGS_PATH)?.label}
-        </NavLink>
-      )}
-      {isAdmin && (
-        <NavLink to={ADMIN_PATH} title="Configurações" aria-label="Configurações" className={({ isActive }) => `com-icone${isActive ? ' active' : ''}`}>
-          <Icon name="engrenagem" size={14} />
-        </NavLink>
-      )}
+      <span className="nav-acoes">
+        {pathname === PRODUCTIVITY_PATH && canEditStaff && <StaffButton />}
+        {showsStockSettings(pathname, canSee) && (
+          <NavLink to={SETTINGS_PATH} title="Controle de estoque" aria-label="Controle de estoque" className={({ isActive }) => `com-icone${isActive ? ' active' : ''}`}>
+            <Icon name="ajustes" size={14} /> <span className="nome-acao">{PAGE_BY_PATH.get(SETTINGS_PATH)?.label}</span>
+          </NavLink>
+        )}
+      </span>
     </nav>
+  );
+}
+
+/** Abre o diálogo de quem aparece na Produtividade almox (só nessa tela). */
+function StaffButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="com-icone" onClick={() => setOpen(true)} title="Ajustar colaboradores: incluir ou tirar quem aparece na produtividade almox" aria-label="Ajustar colaboradores">
+        <Icon name="equipe" size={14} /> <span className="nome-acao"><span className="extra">Ajustar </span>colaboradores</span>
+      </button>
+      {open && <ProductivityStaffEditor onClose={() => setOpen(false)} />}
+    </>
   );
 }
 

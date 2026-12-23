@@ -1,17 +1,17 @@
 import { createHash } from 'node:crypto';
 import { appConfig } from '../config/env.config.js';
 import { logger } from '../common/helpers/logger.helper.js';
-import { buildItemBalances, buildPurchaseOrders } from '../model/builders/purchasing.builder.js';
+import { buildItemBalances, buildPreNotes, buildPurchaseOrders } from '../model/builders/purchasing.builder.js';
 import { getPurchasingModel, publishPurchasing } from '../model/model.store.js';
 import type { PurchasingModel } from '../model/model.types.js';
 import { runSource, type RunSourceOptions } from './refresh.job.js';
 import { SOURCES } from './source.registry.js';
 
 /**
- * Carga "ao vivo" — as fontes da tela de Compras (lançamento e saldos), lidas
- * a cada minuto, fora da carga horária.
+ * Carga "ao vivo" — as fontes da tela de Compras (lançamento e saldos) e a da
+ * Pré-nota (Gerencial), lidas a cada minuto, fora da carga horária.
  *
- * São duas consultas leves (~1 s as duas, medido em 04/11/2026) e rodam em
+ * São três consultas leves (~1 s as duas de Compras, ~0,1 s a Pré-nota) e rodam em
  * SEQUÊNCIA, numa conexão só: a carga horária chega a prender duas conexões
  * por minutos, e o pool tem três. Fonte que falha mantém a tabela anterior —
  * a tela segue com a última leitura boa e a capa/topo mostram a falha.
@@ -55,16 +55,20 @@ export function refreshLive(): Promise<void> {
     try {
       const balances = await runSource(SOURCES.itemBalances, LIVE_OPTIONS);
       const orders = await runSource(SOURCES.purchaseOrders, LIVE_OPTIONS);
+      const preNotes = await runSource(SOURCES.preNotes, LIVE_OPTIONS);
       const balancesPrint = newPrint(SOURCES.itemBalances.key, balances);
       const ordersPrint = newPrint(SOURCES.purchaseOrders.key, orders);
-      const changes: Partial<Pick<PurchasingModel, 'itemBalances' | 'purchaseOrders'>> = {};
+      const preNotesPrint = newPrint(SOURCES.preNotes.key, preNotes);
+      const changes: Partial<Pick<PurchasingModel, 'itemBalances' | 'purchaseOrders' | 'preNotes'>> = {};
       if (balances && balancesPrint) changes.itemBalances = buildItemBalances(balances);
       if (orders && ordersPrint) changes.purchaseOrders = buildPurchaseOrders(orders);
-      if (changes.itemBalances || changes.purchaseOrders) {
+      if (preNotes && preNotesPrint) changes.preNotes = buildPreNotes(preNotes);
+      if (changes.itemBalances || changes.purchaseOrders || changes.preNotes) {
         publishPurchasing(changes);
         // só depois de publicar: se a montagem falhar, a próxima rodada tenta de novo
         if (balancesPrint) published.set(SOURCES.itemBalances.key, balancesPrint);
         if (ordersPrint) published.set(SOURCES.purchaseOrders.key, ordersPrint);
+        if (preNotesPrint) published.set(SOURCES.preNotes.key, preNotesPrint);
       }
     } catch (err) {
       // runSource não lança; isto é a montagem das tabelas — registra e segue na próxima rodada
@@ -106,7 +110,7 @@ export function getLiveRefreshState(): {
     lastStartedAt: lastStartedAt ? new Date(lastStartedAt).toISOString() : null,
     nextRunAt: nextRunAt ? new Date(nextRunAt).toISOString() : null,
     intervalMs: appConfig.liveRefreshIntervalMs,
-    // muda só quando o dado da tela de Compras mudou: é o sinal para a tela baixar de novo
+    // muda só quando o dado de Compras ou da Pré-nota mudou: é o sinal para a tela baixar de novo
     version: getPurchasingModel().version,
   };
 }

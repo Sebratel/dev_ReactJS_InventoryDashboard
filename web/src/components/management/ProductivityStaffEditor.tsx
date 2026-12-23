@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Icon } from '../../components/ui/Icon';
-import { Banner, ErrorBanner, Loading } from '../../components/ui/States';
-import { Visual } from '../../components/ui/Visual';
+import { Dialog } from '../ui/Dialog';
+import { Icon } from '../ui/Icon';
+import { Banner, ErrorBanner, Loading } from '../ui/States';
+import { Visual } from '../ui/Visual';
 import { useProductivityStaff, useSaveProductivityStaff } from '../../hooks/useAdmin';
 import { int, labelInstant } from '../../utils/format';
 
@@ -12,13 +13,17 @@ const SUGGESTIONS = 12;
  * pessoas do Power BI; as sugestões são quem mais enviou romaneio nos dois
  * meses da tela e ainda não está na lista. Salvar troca a lista inteira e
  * entra no log de edições.
+ *
+ * Com `onClose`, abre num diálogo (o botão da própria tela de produtividade):
+ * salvar fecha, e fechar com alteração pendente pede para salvar ou descartar.
  */
-export function ProductivityStaffEditor() {
+export function ProductivityStaffEditor({ onClose }: { onClose?: () => void }) {
   const staff = useProductivityStaff(true);
   const save = useSaveProductivityStaff();
   const [draft, setDraft] = useState<string[] | null>(null);
   const [typed, setTyped] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
 
   const names = draft ?? staff.data?.names ?? [];
   const dirty = draft !== null;
@@ -33,16 +38,20 @@ export function ProductivityStaffEditor() {
     setDraft([...names, clean].sort((a, b) => a.localeCompare(b, 'pt-BR')));
     setTyped('');
     setMessage(null);
+    setUnsaved(false);
   };
   const remove = (name: string) => {
     setDraft(names.filter((n) => n !== name));
     setMessage(null);
+    setUnsaved(false);
   };
   const submit = async () => {
     if (!draft) return;
     try {
       await save.mutateAsync(draft);
       setDraft(null);
+      setUnsaved(false);
+      onClose?.();
       setMessage('Lista salva — a tela de produtividade já usa a nova lista.');
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Não foi possível salvar a lista.');
@@ -53,12 +62,9 @@ export function ProductivityStaffEditor() {
     ? `alterada em ${labelInstant(staff.data.updatedAt)} por ${staff.data.updatedBy ?? '—'}`
     : 'lista inicial (a do Power BI)';
 
-  return (
-    <Visual
-      title="Gerencial · quem aparece na produtividade almox"
-      subtitle={staff.data ? `${int(names.length)} pessoas · ${updated}` : undefined}
-      className="v-auto"
-    >
+  const subtitle = staff.data ? `${int(names.length)} pessoas · ${updated}` : undefined;
+  const content = (
+    <>
       {staff.error && <ErrorBanner error={staff.error} />}
       {staff.isPending && <Loading text="Carregando a lista…" />}
       {staff.data && (
@@ -103,11 +109,12 @@ export function ProductivityStaffEditor() {
             </div>
           )}
 
+          {unsaved && dirty && <Banner tone="error">Há alterações não salvas: salve a lista ou descarte antes de fechar.</Banner>}
           {message && <Banner tone={save.isError ? 'error' : undefined}>{message}</Banner>}
 
           {dirty && (
             <footer className="equipe-acoes">
-              <button type="button" className="btn" onClick={() => { setDraft(null); setMessage(null); }} disabled={save.isPending}>
+              <button type="button" className="btn" onClick={() => { setDraft(null); setMessage(null); setUnsaved(false); }} disabled={save.isPending}>
                 Descartar
               </button>
               <button type="button" className="btn primario" onClick={submit} disabled={save.isPending}>
@@ -117,6 +124,20 @@ export function ProductivityStaffEditor() {
           )}
         </div>
       )}
-    </Visual>
+    </>
+  );
+
+  if (!onClose) {
+    return <Visual title="Gerencial · quem aparece na produtividade almox" subtitle={subtitle} className="v-auto">{content}</Visual>;
+  }
+  return (
+    <Dialog
+      title="Quem aparece na produtividade almox"
+      description={subtitle}
+      onClose={() => { if (dirty) setUnsaved(true); else onClose(); }}
+      busy={save.isPending}
+    >
+      <div className="equipe-dialogo">{content}</div>
+    </Dialog>
   );
 }

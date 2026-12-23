@@ -57,6 +57,8 @@ export default function CoverPage() {
   const { user } = useSession();
   const { data: state } = useDataSources();
   const canEdit = user?.role === 'ADMIN' || user?.role === 'EDITOR';
+  // a fonte só vem para quem tem o Gerencial
+  const hasPreNotes = state?.sources.some((s) => s.key === 'preNotes') ?? false;
   const sources = [...(state?.sources ?? [])].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
 
   return (
@@ -103,7 +105,7 @@ export default function CoverPage() {
           <div className="conteudo">
             <p>
               O dado sai do Voalle (réplica de leitura) e do cadastro de controle de estoque deste painel. As fontes são
-              relidas de hora em hora; os pedidos e saldos de Compras, a cada minuto.
+              relidas de hora em hora; os pedidos e saldos de Compras{hasPreNotes ? ' e as pré-notas' : ''}, a cada minuto.
             </p>
             <table className="capa-fontes">
               <tbody>

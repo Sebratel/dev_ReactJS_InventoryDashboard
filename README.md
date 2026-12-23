@@ -18,7 +18,7 @@ Laboratório" do **"LAB - Produtividade Laboratório"** (Laboratório · Entrada
 numa seção de acesso restrito, o **"LOG - Gerencial"** (ver [Gerencial](#gerencial-acesso-restrito)).
 
 Os dados vêm **direto das fontes** (Voalle e MariaDB) e são **relidos de hora em hora**
-pelo servidor — menos a tela de Compras, relida **a cada minuto**. Mínimo, alerta e situação dos produtos ficam num cadastro do próprio app
+pelo servidor — menos as telas de Compras e Pré-nota, relidas **a cada minuto**. Mínimo, alerta e situação dos produtos ficam num cadastro do próprio app
 (ver [Configuração · Controle de estoque](#configuração--controle-de-estoque)). As consultas
 vão direto ao banco, sem camada intermediária — ver [Carga e impacto no banco](#carga-e-impacto-no-banco).
 
@@ -45,7 +45,8 @@ vão direto ao banco, sem camada intermediária — ver [Carga e impacto no banc
 | Gerencial · Movimentações ZTE | MOVIMENTAÇÕES ZTE | PRIMEIRO VÍNCULO, ÚLTIMO VÍNCULO |
 | Gerencial · ZTE usados | ZTE - USADOS | ÚLTIMO VÍNCULO, USADOS CLASSIFICADO |
 | Gerencial · Equipamentos obsoletos | EQUIPAMENTOS OBSOLETOS | EQUIPAMENTO OBSOLETOS |
-| Gerencial · Produtividade almox | PRODUTIVIDADE ALMOX | QuantidadeRomaneios + lista da Administração |
+| Gerencial · Produtividade almox | PRODUTIVIDADE ALMOX | QuantidadeRomaneios + lista das Configurações |
+| Gerencial · Pré-nota | — (consulta da área, não existe no Power BI) | Pré-notas — **a cada minuto** |
 | Configuração · Controle de estoque | (planilha "Controle Estoque") | cadastro do app + saldo Voalle |
 
 **Fora desta versão, por decisão:** "Requisições almoxarifado" e "Desconto ferramental".
@@ -55,7 +56,7 @@ com a Capa primeiro — Capa, Alerta de estoque, Status dos patrimônios, Romane
 Alocação, Em carga, Compras, Equipamentos para campo, Laboratório e Gerencial (este só
 para quem tem acesso). Controle de estoque e Administração ficam no fim da linha. Quando
 o assunto tem mais de uma tela (Patrimônios x Produtos & Cabos, Resumo x Dia a dia x
-Romaneios, as seis do Gerencial), a troca fica no começo da barra de filtros; a aba
+Romaneios, as sete do Gerencial), a troca fica no começo da barra de filtros; a aba
 leva à tela irmã da aberta (de Produtos · Romaneio, "Alocação" abre Produtos · Alocação).
 Código em `web/src/components/layout/pages.ts` e `PageNav.tsx`.
 
@@ -89,7 +90,7 @@ cadastro do app (JSON) ───────┤                                 
   laboratório têm cadência própria, a cada 3 horas (`LAB_REFRESH_INTERVAL_MS`): as cargas
   do meio as pulam; o boot e a atualização manual pela capa leem tudo.
 - **Carga ao vivo** (`server/src/sources/live-refresh.job.ts`): as duas fontes da tela de
-  Compras ficam fora da carga horária e são relidas a cada minuto
+  Compras e a da Pré-nota (Gerencial) ficam fora da carga horária e são relidas a cada minuto
   (`LIVE_REFRESH_INTERVAL_MS`), em sequência e numa conexão só — ~1 s de consulta por
   minuto. Têm versão própria no modelo: a releitura não invalida o cache das outras telas.
 - **Tabelas de detalhe** mostram até 1.000 linhas; o botão **CSV** de cada visual
@@ -231,8 +232,8 @@ navegador ─► bi.sebratel.net.br/painel/materiais/…  (HUBBI: sessão do car
 docker compose -f docker-compose.portainer.yml up -d --build
 ```
 
-- **Versão:** `1.4.0`, a mesma no `package.json` (raiz, `server/`, `web/`), nos
-  `package-lock.json` e na tag da imagem (`inventory-dashboard:${APP_VERSION:-1.4.0}`);
+- **Versão:** `1.7.0`, a mesma no `package.json` (raiz, `server/`, `web/`), nos
+  `package-lock.json` e na tag da imagem (`inventory-dashboard:${APP_VERSION:-1.7.0}`);
   aparece no Portainer e no `/api/v1/health`. Todo commit que sobe para um ambiente leva
   versão **maior** que a dele: troque com `npm run version:set -- X.Y.Z` (patch = correção,
   minor = funcionalidade, major = quebra).
@@ -327,7 +328,9 @@ topo e um cartão na capa.
   pedidos. Como no modelo do Power BI (relacionamento por código nos dois sentidos),
   **um lado recorta o outro**: escolher um fornecedor mostra só o saldo dos itens
   comprados dele; escolher uma base mostra só os pedidos de itens com saldo nela.
-  Clicar numa linha do saldo filtra pelo código; numa linha do pedido, pelo pedido.
+  Clicar numa linha do saldo filtra pelo código; numa linha do pedido, pelo pedido. O ícone
+  de documento (coluna ABRIR, nas duas tabelas de pedido) abre o pedido no Voalle em outra
+  aba, pelo nº do pedido; pede o login do ERP.
 - **Atualização:** o servidor relê o Voalle a cada minuto e só troca a versão do dado
   quando algo mudou. A tela confere essa versão a cada 15 s (resposta pequena) e baixa
   as tabelas de novo só quando ela muda — o dado novo aparece até 15 s depois da
@@ -439,8 +442,9 @@ que chegou a ser migrado em 04/11/2026, foi trocado por este).
 ## Gerencial (acesso restrito)
 
 Migração do Power BI **"LOG - Gerencial"** (o `.pbip` não é versionado): aba **Gerencial**,
-com as seis telas trocadas no começo da barra de filtros. Atualiza de hora em hora (seis
-consultas novas, de 0,1 s a ~16 s cada).
+com as telas trocadas no começo da barra de filtros. Atualiza de hora em hora (seis
+consultas, de 0,1 s a ~16 s cada). A sétima tela, **Pré-nota**, não veio do Power BI e é
+relida a cada minuto.
 
 - **Acesso:** só quem um administrador liberou na [Administração](#administração)
   (coluna **Gerencial**) e os próprios administradores. Para os outros a aba e as rotas
@@ -451,14 +455,20 @@ consultas novas, de 0,1 s a ~16 s cada).
   hora em que o servidor recusa algo — quem perde o acesso com uma tela gerencial aberta
   volta para a capa, já sem a aba.
 - **Cinco telas de comparação** (objetos criados, consumo de flat, movimentações ZTE, ZTE
-  usados, equipamentos obsoletos): cinco cartões com **anterior → atual e a variação**
+  usados, equipamentos obsoletos): cinco cartões com **anterior → atual, a variação e as duas
+  colunas lado a lado**
   (mês contra o anterior, mês contra o mesmo do ano passado, trimestre contra o anterior,
   trimestre contra o mesmo do ano passado, ano contra o anterior) e, embaixo, o histórico
-  mês a mês. Desde 1.5.0 os cartões substituem os cinco gráficos de duas colunas do Power
-  BI — dois números pedem número, não gráfico. Mês e trimestre são os últimos
+  mês a mês. Mês e trimestre são os últimos
   **fechados**; o ano corrente vai até hoje e é comparado com o ano anterior inteiro (as
   colunas DAX `MES_ATUAL_ANTERIOR`, `TRIMESTRE_ATUAL_ANTERIOR`, `ANO_ATUAL_ANTERIOR`... do
   `Calendario`).
+  - **Rótulos do histórico:** toda coluna mostra o valor (o total, quando empilhada) e, entre
+    uma coluna e a seguinte, no meio da altura e por cima delas, a **variação % sobre o mês
+    anterior** — verde subindo, vinho caindo. O mês corrente vai só até hoje: a variação dele sai neutra e com asterisco. Se as
+    colunas não couberem com os rótulos, o gráfico rola na horizontal (abre no mês mais
+    recente). A produtividade almox segue o mesmo desenho, nas colunas (romaneios) e na linha
+    (patrimônios). Código em `web/src/components/charts/ColumnLabels.tsx`.
   - **Objetos criados:** ocorrências "Criação do Objeto" (desde 2022).
   - **Consumo de flat:** metros do cabo 00069 entregues pela equipe do almoxarifado
     (`FLAT_SUPPLIERS`), sem almoxarifados, ferramentas, sucata e RMA como recebedor.
@@ -471,14 +481,26 @@ consultas novas, de 0,1 s a ~16 s cada).
     antes da volta). Herdado do Power BI: o RE3023 fica fora (não estava na lista do
     "USADOS CLASSIFICADO"), e o conserto interno sai dos gráficos de ano e histórico mas
     conta nos de mês e trimestre e nos cartões de variação.
+  - **Filtro de modelo** (movimentações ZTE e ZTE usados): recorta os cartões, as variações e
+    o histórico; aceita mais de um modelo e fica na URL. Cada tela lista só os modelos dela
+    (o RE3023 não está nos usados).
   - **Equipamentos obsoletos:** seriais distintos acumulados sob "A. RADIO / DEPOSITO"
     até o fim de cada período (pela última modificação do patrimônio); histórico dos
     últimos dois anos.
 - **Produtividade almox:** romaneios (descrições distintas da ocorrência) e patrimônios
   enviados por pessoa nos dois últimos meses fechados, com variação e médias. Quem
-  aparece é uma **lista editável na Administração** (começa com as 10 pessoas do Power
-  BI; `productivity-staff.json` no volume de dados), com sugestões de quem mais enviou
+  aparece é uma **lista editável** no botão **Ajustar colaboradores**, à direita das abas
+  (só nesta tela), ou em Configurações, por administradores e por quem tem o Gerencial e
+  vê esta tela (começa com as 10 pessoas do Power BI; `productivity-staff.json` no volume de dados), com sugestões de quem mais enviou
   romaneio no período.
+- **Pré-nota:** as notas de compra lançadas no Voalle e ainda **pendentes** (situação P da
+  tela "Lcto NF Compra - Produto"), com pedido de compra: emissão, entrada, fornecedor,
+  pedido, total e documento, com a quantidade e o valor somado, filtros e CSV. O ícone de
+  documento no fim da linha abre a nota no Voalle em outra aba (pelo id; pede o login do
+  ERP). É a fila de
+  agora, não um histórico: a nota sai da lista quando deixa de estar pendente. Consulta da área
+  (`management_pre_notes.sql`, ~0,1 s), relida a cada minuto com as de Compras. O CSV sai
+  por `/management-reports/pre-notes/exports/detail`, com a mesma trava do Gerencial.
 
 ## Configuração · Controle de estoque
 
@@ -546,8 +568,9 @@ e quanto vai sair nos próximos dias, meses e no ano que vem. Calculada no servi
 
 ## Configurações
 
-Botão de engrenagem no topo, **só para administradores**
-(`/administracao`), em abas como na Manutenção FTTX (a aba vai na URL, `?aba=`):
+Botão de engrenagem no topo, ao lado do modo escuro (`/administracao`), **para administradores**, em abas como na
+Manutenção FTTX (a aba vai na URL, `?aba=`). Quem tem o Gerencial e vê a tela Produtividade
+almox entra só na aba da lista dela; o resto o servidor recusa:
 
 - **Acesso por tela:** matriz pessoa × tela. Cada tela é *Todos* (padrão) ou *Lista*; grava só
   no **Salvar** (rascunho com Descartar). Quem não tem a tela não vê a aba e o servidor
@@ -567,7 +590,8 @@ Botão de engrenagem no topo, **só para administradores**
   - **Admin** — também acessa a Administração e dispara a atualização manual das fontes.
   A troca vale na próxima ação da pessoa. Não dá para tirar o último administrador.
 - **Gerencial:** quem vê a seção Gerencial (Sim/Não, com confirmação). Administradores
-  sempre veem; quem entra pela primeira vez não vê.
+  sempre veem; quem entra pela primeira vez não vê. Quem tem o Gerencial também ajusta a
+  lista da Produtividade almox (se vê essa tela).
 - **Produtividade almox:** a lista de quem aparece na tela (incluir, tirar, sugestões de
   quem enviou romaneio nos dois meses da tela).
 - **Histórico (log de edições):** as últimas 5.000 ações (controle de estoque com o valor antes e
@@ -695,7 +719,7 @@ tela mostra. Quem comparar lado a lado vai encontrar estas diferenças:
     aqui saem da data de hoje. O ano corrente continua indo até hoje, contra o anterior
     inteiro, como no Power BI.
 25. **Gerencial · produtividade** — o Power BI tinha um gráfico por pessoa (nomes fixos)
-    e um do total; aqui o gráfico é o do total, a tabela traz cada pessoa (um clique põe a
+    e um do total; aqui o gráfico é o do total e há um cartão por colaborador (um clique põe a
     pessoa no gráfico) e a lista é editável na Administração. A consulta lê só os dois
     meses que a tela usa (o Power BI lia desde 2023).
 26. **Gerencial · histórico** — os gráficos de histórico ficam no nível mês, como estavam

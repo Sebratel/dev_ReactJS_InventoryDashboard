@@ -1,6 +1,6 @@
 import { NO, ORDER_DELETED, PURCHASE_ORDER_STATUS, YES } from '../business-rules.js';
-import type { ItemBalance, PurchaseOrderItem, YesNo } from '../model.types.js';
-import type { ItemBalanceSourceRow, PurchaseOrderItemSourceRow } from '../../sources/source.types.js';
+import type { ItemBalance, PreNote, PurchaseOrderItem, YesNo } from '../model.types.js';
+import type { ItemBalanceSourceRow, PreNoteSourceRow, PurchaseOrderItemSourceRow } from '../../sources/source.types.js';
 
 /**
  * Tabelas da tela de Compras ("CMP - Lançamento e Saldos"), com as trocas que
@@ -36,6 +36,18 @@ export function buildItemBalances(rows: readonly ItemBalanceSourceRow[]): ItemBa
     unitMeasure: text(r.unit_measure),
     updatesStock: yesNo(r.updates_stock),
     generatesPatrimony: yesNo(r.generates_patrimony),
+  }));
+}
+
+export function buildPreNotes(rows: readonly PreNoteSourceRow[]): PreNote[] {
+  return rows.map((r) => ({
+    id: r.id,
+    documentNumber: r.document_number === null ? null : text(String(r.document_number)),
+    issueDate: r.issue_date ? r.issue_date.slice(0, 10) : null,
+    entryDate: r.entry_date ? r.entry_date.slice(0, 10) : null,
+    supplier: text(r.supplier),
+    totalAmount: num(r.total_amount),
+    orderNumber: r.purchase_order_id,
   }));
 }
 

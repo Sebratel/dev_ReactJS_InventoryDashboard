@@ -31,8 +31,9 @@ export interface PageDefinition {
 
 export const COVER_PATH = '/capa';
 export const SETTINGS_PATH = '/configuracoes/controle-estoque';
-/** Tela só de administradores. */
+/** Configurações: administradores; quem vê a Produtividade almox entra só na aba da lista dela. */
 export const ADMIN_PATH = '/administracao';
+export const PRODUCTIVITY_PATH = '/gerencial/produtividade-almox';
 export const INSIGHTS_PATHS = {
   overview: '/insights',
   replenishment: '/insights/reposicao',
@@ -98,8 +99,9 @@ export const PAGES: PageDefinition[] = [
   { screen: 'gerencial-zte-usados', path: '/gerencial/zte-usados', label: 'ZTE usados', title: 'Gerencial · ZTE usados por origem', sources: ['zteReturns'], management: true },
   { screen: 'gerencial-obsoletos', path: '/gerencial/equipamentos-obsoletos', label: 'Equip. obsoletos', title: 'Gerencial · equipamentos obsoletos', sources: ['obsoleteEquipment'], management: true },
   { screen: 'gerencial-produtividade', path: '/gerencial/produtividade-almox', label: 'Produtividade almox', title: 'Gerencial · produtividade do almoxarifado', sources: ['packingProductivity'], management: true },
+  { screen: 'gerencial-pre-nota', path: '/gerencial/pre-nota', label: 'Pré-nota', title: 'Gerencial · pré-nota', sources: ['preNotes'], management: true, live: true },
   { screen: 'controle-estoque', path: SETTINGS_PATH, label: 'Controle de estoque', title: 'Configuração · controle de estoque', sources: ['stockControl', 'stockBalances'] },
-  { path: ADMIN_PATH, label: 'Configurações', title: 'Configurações · usuários, acesso por tela, IA e log' },
+  { path: ADMIN_PATH, label: 'Configurações', title: 'Configurações' },
 ];
 
 export const PAGE_BY_PATH = new Map(PAGES.map((p) => [p.path, p]));
@@ -143,9 +145,21 @@ export const NAV_TABS: readonly NavTab[] = [
     paths: [
       '/gerencial/objetos-criados', '/gerencial/consumo-flat', '/gerencial/movimentacoes-zte',
       '/gerencial/zte-usados', '/gerencial/equipamentos-obsoletos', '/gerencial/produtividade-almox',
+      '/gerencial/pre-nota',
     ],
   },
 ];
+
+/**
+ * O botão "Controle de estoque" (à direita das abas) só aparece onde ele é usado:
+ * em Alerta de estoque e na própria tela. Quem tem o cadastro mas não vê nenhum
+ * alerta fica com o botão em todas — senão não teria por onde chegar.
+ */
+export function showsStockSettings(pathname: string, canSee: (path: string) => boolean): boolean {
+  if (!canSee(SETTINGS_PATH)) return false;
+  const alerts = NAV_TABS.find((t) => t.key === 'alerta')?.paths ?? [];
+  return pathname === SETTINGS_PATH || alerts.includes(pathname) || !alerts.some(canSee);
+}
 
 export const tabOf = (pathname: string): NavTab | undefined => NAV_TABS.find((t) => t.paths.includes(pathname));
 

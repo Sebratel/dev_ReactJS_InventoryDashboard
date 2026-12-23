@@ -9,7 +9,8 @@ import { PeriodFilter } from './PeriodFilter';
 import { SearchFilter } from './SearchFilter';
 
 export type FilterField =
-  | { type: 'list'; key: string; label: string }
+  /** `format`: nome curto do valor na lista e nos chips (o completo fica na dica) */
+  | { type: 'list'; key: string; label: string; format?: (value: string) => string }
   | { type: 'search'; key: string; label: string }
   /**
    * Período (data inicial e final). Sem chaves, usa `startDate`/`endDate` (o
@@ -52,13 +53,13 @@ export function FilterBar({
     ...extraKeys.map((e) => [e.key, e.label]),
   ]);
   const listKeys = [...listFields.map((f) => f.key), ...extraKeys.map((e) => e.key)];
-  const formats: Record<string, ((value: string) => string) | undefined> = Object.fromEntries(extraKeys.map((e) => [e.key, e.format]));
+  const formats: Record<string, ((value: string) => string) | undefined> = Object.fromEntries([...listFields, ...extraKeys].map((e) => [e.key, e.format]));
   const searchKeys = fields.filter((f) => f.type === 'search').map((f) => (f as { key: string }).key);
 
-  const chips: { key: string; value: string; text: string; remove: () => void }[] = [];
+  const chips: { key: string; value: string; text: string; full?: string; remove: () => void }[] = [];
   for (const key of listKeys) {
     for (const value of filters.getList(key)) {
-      chips.push({ key, value, text: formats[key]?.(value) ?? value, remove: () => filters.toggle(key, value) });
+      chips.push({ key, value, text: formats[key]?.(value) ?? value, full: listFields.some((f) => f.key === key) ? value : undefined, remove: () => filters.toggle(key, value) });
     }
   }
   for (const key of searchKeys) {
@@ -113,6 +114,7 @@ export function FilterBar({
             options={options?.[field.key] ?? []}
             value={filters.getList(field.key)}
             onChange={(values) => filters.setList(field.key, values)}
+            format={field.format}
           />
         );
       })}
@@ -126,7 +128,7 @@ export function FilterBar({
         <div className="chips">
           <span className="chips-rotulo">Filtrando por</span>
           {chips.slice(0, MAX_CHIPS).map((c) => (
-            <button key={`${c.key}:${c.value}`} type="button" className="chip" onClick={c.remove} title={`Remover ${labels[c.key] ?? 'Período'}: ${c.text}`}>
+            <button key={`${c.key}:${c.value}`} type="button" className="chip" onClick={c.remove} title={`Remover ${labels[c.key] ?? 'Período'}: ${c.full ?? c.text}`}>
               <span className="chip-campo">{labels[c.key] ?? 'Período'}</span>
               <span className="chip-valor">{c.text}</span>
               <Icon name="fechar" size={10} />

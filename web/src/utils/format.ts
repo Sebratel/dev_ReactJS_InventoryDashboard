@@ -16,6 +16,12 @@ export const signedPct = (v: number | null | undefined): string => {
   const text = nfPct.format(Math.abs(v) * 100);
   return `${v > 0 ? '+' : v < 0 ? '−' : ''}${text}%`;
 };
+/** Variação para rótulo de gráfico: como a `signedPct`, mas sem a casa decimal de 100% para cima ("+235%"). */
+export const signedPctShort = (v: number | null | undefined): string => {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
+  const abs = Math.abs(v) * 100;
+  return abs < 99.95 ? signedPct(v) : `${v > 0 ? '+' : '−'}${nf0.format(abs)}%`;
+};
 /** Participação: 0.7 -> "70,0%". */
 export const pct = (v: number | null | undefined): string => (
   v === null || v === undefined || !Number.isFinite(v) ? '—' : `${nfPct.format(v * 100)}%`
