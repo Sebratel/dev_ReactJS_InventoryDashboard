@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ADMIN_PATH, COVER_PATH, INSIGHTS_PATHS, NAV_TABS, PAGE_BY_PATH, canSeePage, tabOf, tabTarget } from './pages';
+import {
+  ADMIN_PATH, COVER_PATH, INSIGHTS_PATHS, NAV_TABS, PAGE_BY_PATH, PRODUCTIVITY_PATH, SETTINGS_PATH, canSeePage, showsStockSettings, tabOf, tabTarget,
+} from './pages';
 
 const tab = (key: string) => {
   const found = NAV_TABS.find((t) => t.key === key);
@@ -33,6 +35,21 @@ describe('navegação em uma linha', () => {
     expect(tabTarget(tab('romaneio'), '/compras/lancamento-e-saldos')).toBe('/patrimonios/romaneio');
     expect(tabTarget(tab('gerencial'), '/capa')).toBe('/gerencial/objetos-criados');
     expect(tabTarget(tab('campo'), '/produtos/alerta-estoque')).toBe('/controle/equipamentos-campo');
+  });
+});
+
+describe('botão Controle de estoque', () => {
+  const paths = [...PAGE_BY_PATH.keys()];
+
+  it('só em Alerta de estoque e na própria tela', () => {
+    expect(paths.filter((p) => showsStockSettings(p, () => true)).sort()).toEqual(
+      [SETTINGS_PATH, '/patrimonios/alerta-estoque', '/produtos/alerta-estoque'].sort(),
+    );
+  });
+
+  it('sem acesso ao cadastro, nunca; sem ver os alertas, em todas (senão não haveria caminho)', () => {
+    expect(paths.some((p) => showsStockSettings(p, (x) => x !== SETTINGS_PATH))).toBe(false);
+    expect(showsStockSettings(PRODUCTIVITY_PATH, (x) => !x.endsWith('/alerta-estoque'))).toBe(true);
   });
 });
 

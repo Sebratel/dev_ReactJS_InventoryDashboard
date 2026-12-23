@@ -267,6 +267,11 @@ export interface DailyValue {
   value: number;
 }
 
+/** ONUs ZTE novas (primeiro romaneio), por dia e modelo. */
+export interface ZteDispatchDaily extends DailyValue {
+  model: string;
+}
+
 /** Voltas de ONU ZTE do laboratório ao almoxarifado, por dia, modelo e origem. */
 export interface ZteReturnDaily {
   day: string;
@@ -283,8 +288,19 @@ export interface PackingProductivityRow {
   patrimonies: number;
 }
 
+/** Pré-nota: nota de compra lançada no Voalle e ainda pendente, com pedido de compra. */
+export interface PreNote {
+  id: number;
+  documentNumber: string | null;
+  issueDate: string | null;
+  entryDate: string | null;
+  supplier: string | null;
+  totalAmount: number | null;
+  orderNumber: number;
+}
+
 /**
- * As tabelas da tela de Compras. Ficam FORA do `DataModel`, com versão
+ * As tabelas ao vivo (Compras e Pré-nota). Ficam FORA do `DataModel`, com versão
  * própria: são relidas a cada minuto, e misturá-las ao modelo grande
  * invalidaria o cache de respostas de TODAS as telas a cada minuto.
  */
@@ -293,6 +309,8 @@ export interface PurchasingModel {
   builtAt: string;
   itemBalances: ItemBalance[];
   purchaseOrders: PurchaseOrderItem[];
+  /** seção Gerencial: só sai por /management-reports */
+  preNotes: PreNote[];
 }
 
 export interface SourceStatus {
@@ -326,7 +344,7 @@ export interface DataModel {
   /** seção Gerencial (Power BI "LOG - Gerencial") */
   createdObjects: DailyValue[];
   flatConsumption: DailyValue[];
-  zteDispatches: DailyValue[];
+  zteDispatches: ZteDispatchDaily[];
   zteReturns: ZteReturnDaily[];
   /** primeira data de cada serial do depósito de rádio, em ordem (o acumulado é a contagem até a data) */
   obsoleteFirstDays: string[];

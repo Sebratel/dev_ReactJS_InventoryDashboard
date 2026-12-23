@@ -1,6 +1,7 @@
 import { compareText } from '../../common/helpers/aggregation.helper.js';
 import { MANAGEMENT_HISTORY_FROM, ZTE_CLASSIFIED_MODELS, ZTE_ORIGIN_OUT_OF_SCOPE } from '../../model/business-rules.js';
 import type { DailyValue, DataModel, ZteReturnDaily } from '../../model/model.types.js';
+import type { FilterSelection, FilterSpec } from '../reports/report-filter.js';
 import {
   COMPARISON_KINDS, comparisonPeriods, historyMonths, monthPeriod, percentChange, productivityMonths, shiftMonth,
   type ComparisonKind, type Period,
@@ -42,6 +43,8 @@ export interface ComparisonReport {
   series: SeriesDefinition[];
   comparisons: Record<ComparisonKind, Comparison>;
   history: PeriodValues[];
+  /** opções dos filtros da tela (só as de ONU ZTE têm filtro) */
+  options?: Record<string, string[]>;
 }
 
 type ValuesOf = (period: Period) => Record<string, number>;
@@ -151,14 +154,31 @@ const sumReturns = (rows: readonly ZteReturnDaily[], from: string, to: string, k
   return sum;
 };
 
+/** Filtro das duas telas de ONU ZTE: o modelo do equipamento. */
+export const ZTE_SPEC: FilterSpec<{ model: string }> = { lists: [{ key: 'model', values: (r) => r.model }] };
+
+const modelOptions = (...tables: (readonly { model: string }[])[]) => ({
+  model: [...new Set(tables.flatMap((rows) => rows.map((r) => r.model)))].filter(Boolean).sort(compareText),
+});
+
+function ofModels<T extends { model: string }>(rows: readonly T[], selection?: FilterSelection): readonly T[] {
+  const models = selection?.lists.model;
+  if (!models?.length) return rows;
+  const selected = new Set(models);
+  return rows.filter((r) => selected.has(r.model));
+}
+
 /** "MOVIMENTAÇÕES ZTE": ONUs novas (primeiro romaneio) x usadas (voltas do laboratório). */
-export function buildZteMovementsReport(model: DataModel, today: string): ComparisonReport {
-  return buildComparisonReport({
+export function buildZteMovementsReport(model: DataModel, today: string, selection?: FilterSelection): ComparisonReport {
+  const returns = ofModels(model.zteReturns, selection);
+  const dispatches = ofModels(model.zteDispatches, selection);
+  const report = buildComparisonReport({
     series: [{ key: 'used', label: 'Usados' }, { key: 'new', label: 'Novos' }],
     today,
     historyFrom: MANAGEMENT_HISTORY_FROM,
-    valuesOf: (p) => ({ used: sumReturns(model.zteReturns, p.from, p.to), new: sumBetween(model.zteDispatches, p.from, p.to) }),
+    valuesOf: (p) => ({ used: sumReturns(returns, p.from, p.to), new: sumBetween(dispatches, p.from, p.to) }),
   });
+  return { ...report, options: modelOptions(model.zteReturns, model.zteDispatches) };
 }
 
 /** Ordem das origens no gráfico (as que não aparecem nos dados ficam de fora). */
@@ -171,9 +191,11 @@ const CLASSIFIED_MODELS: ReadonlySet<string> = new Set(ZTE_CLASSIFIED_MODELS);
  * ("fora do escopo") sai dos gráficos de ANO e HISTÓRICO, mas não dos de mês e
  * trimestre nem dos cartões de variação (inclusive o do ano).
  */
-export function buildZteUsedReport(model: DataModel, today: string): ComparisonReport {
-  const rows = model.zteReturns.filter((r) => CLASSIFIED_MODELS.has(r.model));
-  const present = new Set(rows.map((r) => r.origin));
+export function buildZteUsedReport(model: DataModel, today: string, selection?: FilterSelection): ComparisonReport {
+  const classified = model.zteReturns.filter((r) => CLASSIFIED_MODELS.has(r.model));
+  const rows = ofModels(classified, selection);
+  // as origens saem de todos os modelos: filtrar não pode trocar a cor de uma origem
+  const present = new Set(classified.map((r) => r.origin));
   const series = [...ORIGIN_ORDER.filter((o) => present.has(o)), ...[...present].filter((o) => !ORIGIN_ORDER.includes(o)).sort(compareText)]
     .map((origin) => ({ key: origin, label: origin }));
   const byOrigin = (keep: (origin: string) => boolean): ValuesOf => (p) => Object.fromEntries(
@@ -189,7 +211,7 @@ export function buildZteUsedReport(model: DataModel, today: string): ComparisonR
   });
   // a participação de cada origem não existia no Power BI desta página
   for (const kind of COMPARISON_KINDS) delete report.comparisons[kind].shares;
-  return report;
+  return { ...report, options: modelOptions(classified) };
 }
 
 /**

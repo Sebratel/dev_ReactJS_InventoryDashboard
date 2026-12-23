@@ -11,7 +11,7 @@ import type {
   ChargedPatrimonySourceRow, ChargedProductSourceRow, CreatedObjectsSourceRow, FlatConsumptionSourceRow, LabBacklogSourceRow, LabEventSourceRow,
   ObsoleteEquipmentSourceRow,
   PackingProductivitySourceRow, ZteDispatchSourceRow, ZteReturnSourceRow, FieldEquipmentSourceRow, ItemBalanceSourceRow, PatrimonyAllocationSourceRow, PatrimonyPackingNoteSourceRow, PatrimonyPackingSourceRow,
-  PatrimonyStatusSourceRow, PendingPatrimonySourceRow, ProductAllocationSourceRow,
+  PatrimonyStatusSourceRow, PendingPatrimonySourceRow, PreNoteSourceRow, ProductAllocationSourceRow,
   ProductPackingSourceRow, PurchaseOrderItemSourceRow, PurchaseRequestSourceRow, SeniorCollaboratorSourceRow,
   StockBalanceSourceRow, UserSourceRow,
 } from './source.types.js';
@@ -24,8 +24,8 @@ import type {
  * cadastro e só depois as de movimento, para a base da Senior já estar pronta
  * quando o status dos patrimônios for montado.
  *
- * `LIVE` são as fontes da tela de Compras (lançamento e saldos): ficam FORA
- * da carga horária e são lidas a cada minuto (`live-refresh.job.ts`).
+ * `LIVE` são as fontes de Compras (lançamento e saldos) e da Pré-nota
+ * (Gerencial): ficam FORA da carga horária e são lidas a cada minuto (`live-refresh.job.ts`).
  *
  * O cadastro de controle de estoque não está aqui: é dado do próprio app
  * (`modules/stock-controls`), lido do disco a cada carga e a cada alteração.
@@ -238,6 +238,13 @@ export const SOURCES = {
     phase: 'LIVE',
     load: () => voalle<PurchaseOrderItemSourceRow>('purchase_order_items', [appConfig.since.purchaseOrders], LIVE_QUERY_TIMEOUT_MS)(),
   } satisfies SourceDefinition<PurchaseOrderItemSourceRow>,
+  preNotes: {
+    key: 'preNotes',
+    label: 'Pré-notas',
+    origin: 'VOALLE',
+    phase: 'LIVE',
+    load: voalle<PreNoteSourceRow>('management_pre_notes', [], LIVE_QUERY_TIMEOUT_MS),
+  } satisfies SourceDefinition<PreNoteSourceRow>,
 };
 
 export type SourceKey = keyof typeof SOURCES;
@@ -245,5 +252,5 @@ export type SourceKey = keyof typeof SOURCES;
 /** Fontes da seção Gerencial: só aparecem em /data-sources para quem tem acesso a ela. */
 export const MANAGEMENT_SOURCE_KEYS: readonly string[] = [
   SOURCES.createdObjects.key, SOURCES.flatConsumption.key, SOURCES.zteDispatches.key,
-  SOURCES.zteReturns.key, SOURCES.obsoleteEquipment.key, SOURCES.packingProductivity.key,
+  SOURCES.zteReturns.key, SOURCES.obsoleteEquipment.key, SOURCES.packingProductivity.key, SOURCES.preNotes.key,
 ];

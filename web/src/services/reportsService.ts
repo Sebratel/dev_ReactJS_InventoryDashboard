@@ -2,7 +2,7 @@ import { fileNameFrom, saveBlob } from '../utils/download';
 import { todayIso } from '../utils/format';
 import { getData, httpClient, toApiError } from './httpClient';
 import type {
-  ChargedPatrimoniesReport, ChargedProductsReport, ComparisonReport, LabMovementsReport, ProductivityReport, FieldEquipmentReport, PatrimonyAllocationReport, PatrimonyPackingReport, PatrimonyStockAlertReport, ProductAllocationReport,
+  ChargedPatrimoniesReport, ChargedProductsReport, ComparisonReport, LabMovementsReport, PreNotesReport, ProductivityReport, FieldEquipmentReport, PatrimonyAllocationReport, PatrimonyPackingReport, PatrimonyStockAlertReport, ProductAllocationReport,
   ProductPackingReport, PurchaseOrdersReport, StockAlertReport,
 } from './types';
 
@@ -26,11 +26,12 @@ export interface ReportMap {
   'zte-used': ComparisonReport;
   'obsolete-equipment': ComparisonReport;
   'warehouse-productivity': ProductivityReport;
+  'pre-notes': PreNotesReport;
 }
 export type ReportName = keyof ReportMap;
 
 const MANAGEMENT_REPORTS: ReadonlySet<ReportName> = new Set<ReportName>([
-  'created-objects', 'flat-consumption', 'zte-movements', 'zte-used', 'obsolete-equipment', 'warehouse-productivity',
+  'created-objects', 'flat-consumption', 'zte-movements', 'zte-used', 'obsolete-equipment', 'warehouse-productivity', 'pre-notes',
 ]);
 const reportPath = (name: ReportName) => `${MANAGEMENT_REPORTS.has(name) ? '/management-reports' : '/reports'}/${name}`;
 
@@ -49,7 +50,7 @@ export function fetchReport<N extends ReportName>(name: N, query: ReportQuery, s
 /** Exportação completa (CSV gerado no servidor com os mesmos filtros da tela). */
 export async function downloadReportExport(name: ReportName, table: string, query: ReportQuery): Promise<void> {
   try {
-    const response = await httpClient.get<Blob>(`/reports/${name}/exports/${table}`, { params: query, responseType: 'blob' });
+    const response = await httpClient.get<Blob>(`${reportPath(name)}/exports/${table}`, { params: query, responseType: 'blob' });
     const disposition = response.headers['content-disposition'] as string | undefined;
     saveBlob(fileNameFrom(disposition, `${name}-${table}_${todayIso()}.csv`), response.data);
   } catch (err) {

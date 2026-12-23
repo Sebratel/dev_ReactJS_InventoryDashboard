@@ -97,6 +97,55 @@ describe('painel do HUBBI', () => {
     assert.equal(management.status, 403);
   });
 
+  it('lista da produtividade: Gerencial com a tela lê e altera; sem o Gerencial ou sem a tela, 403; o resto das Configurações segue só do Admin', async () => {
+    const admin = hubbi('admin.teste@sebratel.com.br');
+    const manager = hubbi('gerente.teste@sebratel.com.br');
+    const call = (path: string, headers: Record<string, string>, method = 'GET', body?: unknown) => fetch(`${origin}/api/v1${path}`, {
+      method, headers: { ...headers, 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const codeOf = async (res: Response) => [res.status, (await res.json() as { error?: { code: string } }).error?.code];
+    const forbidden = [403, 'AUTH_MANAGEMENT_FORBIDDEN'];
+
+    assert.equal((await call('/auth/me', manager)).status, 200, 'primeiro acesso: entra no cadastro como Padrão');
+    assert.deepEqual(await codeOf(await call('/productivity-staff', manager)), forbidden);
+    assert.deepEqual(await codeOf(await call('/productivity-staff', manager, 'PUT', { names: ['X'] })), forbidden);
+
+    assert.equal((await call('/users/gerente.teste@sebratel.com.br', admin, 'PATCH', { managementAccess: true })).status, 200);
+    assert.equal((await call('/productivity-staff', manager)).status, 200);
+    const saved = await call('/productivity-staff', manager, 'PUT', { names: ['ANA', 'BIA'] });
+    assert.equal(saved.status, 200);
+    const { data } = await saved.json() as { data: { names: string[]; updatedBy: string } };
+    assert.deepEqual([data.names, data.updatedBy], [['ANA', 'BIA'], 'gerente.teste@sebratel.com.br']);
+    for (const path of ['/users', '/audit-events', '/screen-access']) assert.equal((await call(path, manager)).status, 403, path);
+
+    const only = (emails: string[]) => ({ screens: [{ id: 'gerencial-produtividade', mode: 'list', emails }] });
+    assert.equal((await call('/screen-access', admin, 'PUT', only([]))).status, 200);
+    const noScreen = [403, 'AUTH_SCREEN_FORBIDDEN'];
+    assert.deepEqual(await codeOf(await call('/productivity-staff', manager)), noScreen);
+    assert.deepEqual(await codeOf(await call('/productivity-staff', manager, 'PUT', { names: ['X'] })), noScreen);
+    assert.equal((await call('/productivity-staff', admin)).status, 200, 'admin vê todas as telas');
+  });
+
+  it('pré-nota (tela e CSV): só com o Gerencial e a tela; a rota comum de exportação não a entrega', async () => {
+    const admin = hubbi('admin.teste@sebratel.com.br');
+    const reader = hubbi('leitor.teste@sebratel.com.br');
+    const get = (path: string, headers: Record<string, string>) => fetch(`${origin}/api/v1${path}`, { headers });
+    const patch = (path: string, method: string, body: unknown) => fetch(`${origin}/api/v1${path}`, {
+      method, headers: { ...admin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const paths = ['/management-reports/pre-notes', '/management-reports/pre-notes/exports/detail'];
+
+    for (const path of paths) assert.equal((await get(path, reader)).status, 403, path);
+    assert.notEqual((await get('/reports/pre-notes/exports/detail', reader)).status, 200);
+
+    assert.equal((await patch('/users/leitor.teste@sebratel.com.br', 'PATCH', { managementAccess: true })).status, 200);
+    for (const path of paths) assert.equal((await get(path, reader)).status, 200, path);
+
+    assert.equal((await patch('/screen-access', 'PUT', { screens: [{ id: 'gerencial-pre-nota', mode: 'list', emails: [] }] })).status, 200);
+    for (const path of paths) assert.equal((await get(path, reader)).status, 403, path);
+    for (const path of paths) assert.equal((await get(path, admin)).status, 200, path);
+  });
+
   it('chave certa sem e-mail (ou e-mail inválido) = 401', async () => {
     for (const email of ['', 'sem-arroba', 'a b@sebratel.com.br']) {
       const res = await fetch(`${origin}/api/v1/auth/me`, { headers: hubbi(email) });

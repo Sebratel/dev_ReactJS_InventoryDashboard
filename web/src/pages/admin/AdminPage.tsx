@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ProductivityStaffEditor } from '../../components/management/ProductivityStaffEditor';
 import { Icon } from '../../components/ui/Icon';
 import { DataTable, type Column } from '../../components/tables/DataTable';
 import { Dialog } from '../../components/ui/Dialog';
@@ -8,7 +9,6 @@ import { Visual } from '../../components/ui/Visual';
 import { useSession } from '../../context/SessionContext';
 import { useAdminUsers, useAuditEvents, useUpdateUserManagementAccess, useUpdateUserRole } from '../../hooks/useAdmin';
 import { AiProviderTab } from './AiProviderTab';
-import { ProductivityStaffEditor } from './ProductivityStaffEditor';
 import { ScreenAccessTab } from './ScreenAccessTab';
 import {
   ROLE_LABELS, ROLE_ORDER, type AdminUser, type AuditAction, type AuditChange, type AuditEvent, type UserRole,
@@ -91,7 +91,8 @@ function ManagementToggle({ user, disabled, onChange }: { user: AdminUser; disab
 }
 
 /**
- * CONFIGURAÇÕES — só administradores, em abas como na Manutenção FTTX:
+ * CONFIGURAÇÕES — de administradores, em abas como na Manutenção FTTX. Quem tem
+ * o Gerencial e vê a Produtividade almox entra só na aba da lista dela.
  * - Usuários e permissões: quem já entrou, quem está online, o papel de cada
  *   um (Padrão consulta, Edição escreve no controle de estoque, Admin
  *   configura) e quem vê o Gerencial — troca na hora, com confirmação;
@@ -101,7 +102,7 @@ function ManagementToggle({ user, disabled, onChange }: { user: AdminUser; disab
  * - Histórico: o log de tudo o que foi alterado.
  */
 export default function AdminPage() {
-  const { user: me, isAdmin } = useSession();
+  const { user: me, isAdmin, canEditStaff } = useSession();
   const users = useAdminUsers(isAdmin);
   const audit = useAuditEvents(isAdmin);
   const updateRole = useUpdateUserRole();
@@ -112,7 +113,8 @@ export default function AdminPage() {
   const [search, setSearch] = useState('');
   const [action, setAction] = useState<AuditAction | ''>('');
   const [params, setParams] = useSearchParams();
-  const tab: TabId = TABS.some((t) => t.id === params.get('aba')) ? (params.get('aba') as TabId) : 'usuarios';
+  const tabs = isAdmin ? TABS : TABS.filter((t) => t.id === 'produtividade' && canEditStaff);
+  const tab: TabId = (tabs.find((t) => t.id === params.get('aba')) ?? tabs[0])?.id ?? 'usuarios';
   const goTo = (id: TabId) => setParams((p) => {
     const next = new URLSearchParams(p);
     if (id === 'usuarios') next.delete('aba');
@@ -214,10 +216,10 @@ export default function AdminPage() {
     });
   }, [audit.data, search, action]);
 
-  if (!isAdmin) {
+  if (!tabs.length) {
     return (
       <main className="page sem-filtros">
-        <Banner tone="error">Esta tela é só para administradores.</Banner>
+        <Banner tone="error">Esta tela é só para administradores e para quem tem o Gerencial.</Banner>
       </main>
     );
   }
@@ -252,7 +254,7 @@ export default function AdminPage() {
   return (
     <main className="page sem-filtros admin-pagina">
       <nav className="cfg-abas" role="tablist" aria-label="Configurações">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => goTo(t.id)}>
             <Icon name={t.icon} size={13} /> {t.label}
           </button>
@@ -277,7 +279,7 @@ export default function AdminPage() {
           {list && (
             <Visual
               title="Usuários e permissões"
-              subtitle="Escrita: Padrão só consulta · Edição inclui, altera e exclui no controle de estoque · Admin também configura o painel (esta tela). Gerencial libera a seção Gerencial (admin sempre vê). Quem entra pela primeira vez fica como Padrão, sem Gerencial. As telas visíveis de cada um ficam na aba Acesso por tela."
+              subtitle="Escrita: Padrão só consulta · Edição inclui, altera e exclui no controle de estoque · Admin também configura o painel (esta tela). Gerencial libera a seção Gerencial e a lista da Produtividade almox (admin sempre tem). Quem entra pela primeira vez fica como Padrão, sem Gerencial. As telas visíveis de cada um ficam na aba Acesso por tela."
               className="v-auto"
               flush
             >
@@ -341,7 +343,7 @@ export default function AdminPage() {
             <p>
               <b>{pendingAccess.user.email}</b>{' '}
               {pendingAccess.value
-                ? 'passa a ver a seção Gerencial (objetos criados, consumo de flat, movimentações ZTE, obsoletos e produtividade do almoxarifado).'
+                ? 'passa a ver a seção Gerencial (objetos criados, consumo de flat, movimentações ZTE, obsoletos e produtividade do almoxarifado) e a poder ajustar, em Configurações, quem aparece na Produtividade almox.'
                 : 'deixa de ver a seção Gerencial; as abas e os cartões dela somem e o servidor recusa as consultas.'}
               {' '}A troca vale na próxima ação da pessoa e fica no Histórico.
             </p>

@@ -1,14 +1,13 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
 import { FilterBar, type FilterField } from '../../components/filters/FilterBar';
 import { DataTable, type Column } from '../../components/tables/DataTable';
+import { DocumentLink } from '../../components/tables/DocumentLink';
 import { ExportButton } from '../../components/ui/ExportButton';
 import { ErrorBanner, Loading } from '../../components/ui/States';
 import { Visual } from '../../components/ui/Visual';
-import { useDataSources } from '../../hooks/useDataSources';
+import { purchaseOrderPrintUrl } from '../../config';
+import { useReloadOnNewData } from '../../hooks/useReloadOnNewData';
 import { useReport } from '../../hooks/useReport';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
-import { reportKeys } from '../../services/reportsService';
 import type { ItemBalanceRow, PurchaseOrderItemRow, PurchaseOrderSummaryRow } from '../../services/types';
 import { brl, int, labelDate } from '../../utils/format';
 import { purchaseStatusClass, yesClass } from './purchaseStatus';
@@ -45,7 +44,11 @@ const BALANCE_COLUMNS: Column<ItemBalanceRow>[] = [
   { key: 'generatesPatrimony', title: 'GERA PATRIMÔNIO', value: (r) => r.generatesPatrimony, align: 'center', cellClass: (r) => yesClass(r.generatesPatrimony) },
 ];
 
+/** Abre o pedido de compra no Voalle. */
+const orderLink = (orderNumber: number) => <DocumentLink href={purchaseOrderPrintUrl(orderNumber)} label={`Abrir o pedido ${orderNumber}`} />;
+
 const ORDER_COLUMNS: Column<PurchaseOrderSummaryRow>[] = [
+  { key: 'print', title: 'ABRIR', value: (r) => r.orderNumber, render: (r) => orderLink(r.orderNumber), align: 'center' },
   { key: 'count', title: ORDERS_TITLE, value: () => 1, align: 'center' },
   { key: 'date', title: 'DATA', value: (r) => r.date, render: (r) => labelDate(r.date), align: 'center' },
   { key: 'orderNumber', title: 'Nº PEDIDO', value: (r) => r.orderNumber, render: (r) => r.orderNumber, align: 'center' },
@@ -56,6 +59,7 @@ const ORDER_COLUMNS: Column<PurchaseOrderSummaryRow>[] = [
 ];
 
 const ITEM_COLUMNS: Column<PurchaseOrderItemRow>[] = [
+  { key: 'print', title: 'ABRIR', value: (r) => r.orderNumber, render: (r) => orderLink(r.orderNumber), align: 'center' },
   { key: 'count', title: ORDERS_TITLE, value: () => 1, align: 'center' },
   { key: 'date', title: 'DATA', value: (r) => r.date, render: (r) => labelDate(r.date), align: 'center' },
   { key: 'orderNumber', title: 'Nº PEDIDO', value: (r) => r.orderNumber, render: (r) => r.orderNumber, align: 'center' },
@@ -75,22 +79,6 @@ const ITEM_COLUMNS: Column<PurchaseOrderItemRow>[] = [
   { key: 'requestedBy', title: 'PESSOA', value: (r) => r.requestedBy },
 ];
 
-/** Versão nova do dado de Compras no servidor -> baixa as tabelas da tela de novo. */
-function useReloadOnNewData() {
-  const queryClient = useQueryClient();
-  const { data: sources } = useDataSources({ fast: true });
-  const version = sources?.live.version;
-  const seen = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    if (version === undefined) return;
-    // a primeira versão vista é a que a tela acabou de carregar: não precisa baixar de novo
-    if (seen.current !== undefined && seen.current !== version) {
-      void queryClient.invalidateQueries({ queryKey: reportKeys.all('purchase-orders') });
-    }
-    seen.current = version;
-  }, [version, queryClient]);
-}
-
 const shown = (rows: number, total: number, noun: string) => (rows < total
   ? `${int(rows)} de ${int(total)} ${noun} na tela — o CSV leva todas`
   : `${int(total)} ${noun}`);
@@ -107,7 +95,7 @@ const shown = (rows: number, total: number, noun: string) => (rows < total
 export default function PurchaseOrdersPage() {
   const filters = useUrlFilters();
   const { data, error, isPending } = useReport('purchase-orders', filters.query);
-  useReloadOnNewData();
+  useReloadOnNewData('purchase-orders');
   const selectedCodes = filters.getList('productCode');
   const selectedOrders = filters.getList('orderNumber');
 

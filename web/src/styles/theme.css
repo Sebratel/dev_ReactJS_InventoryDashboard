@@ -246,19 +246,23 @@ a.icon-btn { text-decoration: none; }
   overflow-x: auto; scrollbar-width: none;
 }
 .pagenav::-webkit-scrollbar { display: none; }
-.pagenav a {
+.pagenav button { border: 0; background: none; font-family: inherit; cursor: pointer; }
+.pagenav a, .pagenav button {
   display: flex; align-items: center; padding: 0 11px; height: 100%;
   font-size: 11.5px; font-weight: 600; letter-spacing: 0.4px; color: var(--pbi-muted);
   text-decoration: none; text-transform: uppercase; white-space: nowrap;
   border-bottom: 2px solid transparent; transition: color 0.12s ease, border-color 0.12s ease;
 }
-.pagenav a.com-icone { gap: 6px; }
-.pagenav a:hover { color: var(--pbi-ink); background: var(--pbi-superficie-2); }
+.pagenav .com-icone { gap: 6px; }
+.pagenav a:hover, .pagenav button:hover { color: var(--pbi-ink); background: var(--pbi-superficie-2); }
 .pagenav a.active, .pagenav a.active:hover { color: var(--pbi-primary-texto); border-bottom-color: var(--pbi-primary-texto); background: none; }
-.pagenav a:focus-visible { outline: 2px solid var(--pbi-gold); outline-offset: -2px; }
+.pagenav a:focus-visible, .pagenav button:focus-visible { outline: 2px solid var(--pbi-gold); outline-offset: -2px; }
 .nav-espaco { flex: 1; }
-/* notebook de 1280: a linha inteira ainda cabe sem rolar */
-@media (max-width: 1365px) { .pagenav { padding: 0 6px; gap: 0; } .pagenav a { padding: 0 8px; letter-spacing: 0.2px; } }
+/* as ações ficam sempre à vista; quando as abas não cabem, elas rolam por baixo */
+.nav-acoes { position: sticky; right: 0; display: flex; flex: none; background: var(--pbi-superficie); box-shadow: 10px 0 0 var(--pbi-superficie); }
+/* notebook de 1280 e 1366: a linha inteira ainda cabe sem rolar */
+@media (max-width: 1439px) { .pagenav { padding: 0 6px; gap: 0; } .pagenav a, .pagenav button { padding: 0 8px; letter-spacing: 0.2px; } .nome-acao .extra { display: none; } }
+@media (max-width: 1365px) { .nome-acao { display: none; } }
 
 /* as telas do assunto aberto, no começo da barra de filtros */
 .troca-tela a {
@@ -497,6 +501,9 @@ table.pbi td { padding: 5px 8px; border-bottom: 1px solid var(--pbi-linha); colo
 table.pbi td.left { text-align: left; }
 table.pbi td.center { text-align: center; font-variant-numeric: tabular-nums; }
 table.pbi td.wrap { white-space: normal; min-width: 160px; }
+table.pbi .link-doc { display: inline-flex; padding: 4px 10px; margin: -4px 0; border-radius: 6px; color: var(--pbi-primary-texto); vertical-align: middle; }
+table.pbi .link-doc:hover { background: var(--pbi-hover-vinho); }
+table.pbi .link-doc:focus-visible { outline: 2px solid var(--pbi-gold); outline-offset: 1px; }
 table.pbi tbody tr:hover td { background: var(--pbi-hover); }
 table.pbi tbody tr.clicavel { cursor: pointer; }
 table.pbi tbody tr.sel td { background: var(--pbi-selecao); }
@@ -766,8 +773,42 @@ table.pbi td.lab-motivo-manutencao, table.pbi tbody tr:hover td.lab-motivo-manut
 .ger-valores .anterior { font-size: 15px; color: var(--pbi-muted); }
 .ger-valores .seta { color: var(--pbi-muted); padding-bottom: 3px; }
 .ger-valores .atual b { font-size: 24px; line-height: 1.1; color: var(--pbi-ink); }
+/* as duas colunas do cartão: dividem a sobra da faixa, alinhadas embaixo */
+.ger-colunas { flex: 1 1 130px; min-height: 130px; min-width: 0; display: flex; }
 .ger-nota { margin: 0; font-size: 11px; color: var(--pbi-muted); }
-.visual.v-ger-historico { height: clamp(300px, calc(var(--util) - 150px), 620px); }
+/* gráfico mais largo que o cartão (rótulo em toda coluna): rola na horizontal */
+.grafico-rolagem { overflow-x: auto; overflow-y: hidden; }
+.grafico-rolagem:focus-visible { outline: 2px solid var(--pbi-primary-texto); outline-offset: -2px; }
+.visual.v-ger-historico { height: clamp(300px, calc(var(--util) - 290px), 480px); }
+
+/* produtividade almox: um cartão por medida e o gráfico das duas juntas */
+.ger-produtividade { display: grid; gap: var(--gap); grid-template-columns: minmax(210px, 1fr) minmax(210px, 1fr) minmax(0, 2fr); }
+@media (max-width: 1000px) {
+  .ger-produtividade { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .ger-produtividade > .visual { grid-column: 1 / -1; }
+}
+
+/* um cartão por colaborador, com as duas medidas lado a lado */
+.ger-pessoas { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); }
+.ger-pessoa { position: relative; min-width: 0; }
+.ger-pessoa:hover { box-shadow: var(--card-shadow-hover); }
+.ger-pessoa.on { border-color: var(--pbi-gold); box-shadow: 0 0 0 2px var(--pbi-gold); }
+.ger-pessoa .nome {
+  padding: 0; border: none; background: none; text-align: left; cursor: pointer;
+  font-size: 13px; font-weight: 800; color: var(--pbi-ink);
+}
+/* o botão cobre o cartão inteiro */
+.ger-pessoa .nome::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.ger-pessoa .nome:focus-visible { outline: none; }
+.ger-pessoa .nome:focus-visible::after { outline: 2px solid var(--pbi-primary-texto); outline-offset: 2px; }
+.ger-pessoa-medidas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ger-pessoa-medidas > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ger-pessoa header { gap: 4px; }
+.ger-pessoa .variacao { padding: 0 6px; }
+.ger-pessoa h3 { letter-spacing: 0.2px; }
+.ger-pessoa .ger-valores { gap: 7px; }
+.ger-pessoa .ger-valores .anterior { font-size: 14px; }
+.ger-pessoa .ger-valores .atual b { font-size: 20px; }
 
 /* cartão de variação, no cabeçalho vinho do gráfico */
 .variacao {
@@ -809,6 +850,7 @@ table.pbi td.lab-motivo-manutencao, table.pbi tbody tr:hover td.lab-motivo-manut
 .equipe-sugestoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11.5px; color: var(--pbi-muted); }
 .equipe-sugestoes > span { width: 100%; }
 .equipe-sugestoes .chip small { opacity: 0.7; font-weight: 700; }
+.equipe-dialogo { padding: 12px 16px 16px; }
 .equipe-acoes { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* ------------------------------------------------------- responsividade */

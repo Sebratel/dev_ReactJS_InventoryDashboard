@@ -1,7 +1,7 @@
 import type { StringPool } from '../../common/helpers/string-pool.js';
 import { cleanText, toNumber } from '../../common/helpers/text.helper.js';
 import { FLAT_EXCLUDED_RECEIVERS, FLAT_SUPPLIERS, MANAGEMENT_SINCE } from '../business-rules.js';
-import type { DailyValue, PackingProductivityRow, ZteReturnDaily } from '../model.types.js';
+import type { DailyValue, PackingProductivityRow, ZteDispatchDaily, ZteReturnDaily } from '../model.types.js';
 import type {
   CreatedObjectsSourceRow, FlatConsumptionSourceRow, ObsoleteEquipmentSourceRow, PackingProductivitySourceRow,
   ZteDispatchSourceRow, ZteReturnSourceRow,
@@ -35,9 +35,15 @@ export const buildCreatedObjects = (rows: CreatedObjectsSourceRow[]): DailyValue
   (r) => toNumber(r.objects),
 );
 
-export const buildZteDispatches = (rows: ZteDispatchSourceRow[]): DailyValue[] => (
-  sumByDay(rows, (r) => dayOf(r.day), (r) => toNumber(r.dispatches))
-);
+export function buildZteDispatches(rows: ZteDispatchSourceRow[], pool: StringPool): ZteDispatchDaily[] {
+  const out: ZteDispatchDaily[] = [];
+  for (const row of rows) {
+    const day = dayOf(row.day);
+    if (!day) continue;
+    out.push({ day, model: pool.intern(row.model) ?? '', value: toNumber(row.dispatches) });
+  }
+  return out.sort((a, b) => a.day.localeCompare(b.day));
+}
 
 const FLAT_SUPPLIER_SET: ReadonlySet<string> = new Set(FLAT_SUPPLIERS);
 const FLAT_EXCLUDED_SET: ReadonlySet<string> = new Set(FLAT_EXCLUDED_RECEIVERS);

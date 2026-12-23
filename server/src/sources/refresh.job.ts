@@ -256,7 +256,7 @@ async function runActivityPhase(): Promise<void> {
     },
     async () => {
       const rows = await runSource(SOURCES.zteDispatches);
-      if (rows) publishModel({ zteDispatches: buildZteDispatches(rows) });
+      if (rows) publishModel({ zteDispatches: buildZteDispatches(rows, pool) });
     },
     async () => {
       const rows = await runSource(SOURCES.zteReturns);
