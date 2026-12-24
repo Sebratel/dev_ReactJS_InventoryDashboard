@@ -262,6 +262,13 @@ export interface PreNoteSourceRow {
   purchase_order_id: number;
 }
 
+/** Gerencial · Pré-nota: nota que entrou como pré-nota, com os momentos do log do Voalle. */
+export interface PreNoteHistorySourceRow extends PreNoteSourceRow {
+  status: number;
+  entered_at: string;
+  completed_at: string | null;
+}
+
 // ------------------------------------------------------------------ laboratório (Power BI "LAB - Produtividade Laboratório")
 
 /** "general": um evento do patrimônio no laboratório — as colunas da consulta original. */

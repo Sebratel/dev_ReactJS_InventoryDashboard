@@ -55,13 +55,14 @@ let purchasing: PurchasingModel = {
   itemBalances: [],
   purchaseOrders: [],
   preNotes: [],
+  preNoteHistory: [],
 };
 
 export function getPurchasingModel(): PurchasingModel {
   return purchasing;
 }
 
-export function publishPurchasing(changes: Partial<Pick<PurchasingModel, 'itemBalances' | 'purchaseOrders' | 'preNotes'>>): void {
+export function publishPurchasing(changes: Partial<Omit<PurchasingModel, 'version' | 'builtAt'>>): void {
   purchasing = { ...purchasing, ...changes, version: purchasing.version + 1, builtAt: new Date().toISOString() };
 }
 

@@ -99,7 +99,7 @@ export const PAGES: PageDefinition[] = [
   { screen: 'gerencial-zte-usados', path: '/gerencial/zte-usados', label: 'ZTE usados', title: 'Gerencial · ZTE usados por origem', sources: ['zteReturns'], management: true },
   { screen: 'gerencial-obsoletos', path: '/gerencial/equipamentos-obsoletos', label: 'Equip. obsoletos', title: 'Gerencial · equipamentos obsoletos', sources: ['obsoleteEquipment'], management: true },
   { screen: 'gerencial-produtividade', path: '/gerencial/produtividade-almox', label: 'Produtividade almox', title: 'Gerencial · produtividade do almoxarifado', sources: ['packingProductivity'], management: true },
-  { screen: 'gerencial-pre-nota', path: '/gerencial/pre-nota', label: 'Pré-nota', title: 'Gerencial · pré-nota', sources: ['preNotes'], management: true, live: true },
+  { screen: 'gerencial-pre-nota', path: '/gerencial/pre-nota', label: 'Pré-nota', title: 'Gerencial · pré-nota', sources: ['preNotes', 'preNoteHistory'], management: true, live: true },
   { screen: 'controle-estoque', path: SETTINGS_PATH, label: 'Controle de estoque', title: 'Configuração · controle de estoque', sources: ['stockControl', 'stockBalances'] },
   { path: ADMIN_PATH, label: 'Configurações', title: 'Configurações' },
 ];

@@ -90,7 +90,7 @@ cadastro do app (JSON) ───────┤                                 
   laboratório têm cadência própria, a cada 3 horas (`LAB_REFRESH_INTERVAL_MS`): as cargas
   do meio as pulam; o boot e a atualização manual pela capa leem tudo.
 - **Carga ao vivo** (`server/src/sources/live-refresh.job.ts`): as duas fontes da tela de
-  Compras e a da Pré-nota (Gerencial) ficam fora da carga horária e são relidas a cada minuto
+  Compras e as duas da Pré-nota (Gerencial) ficam fora da carga horária e são relidas a cada minuto
   (`LIVE_REFRESH_INTERVAL_MS`), em sequência e numa conexão só — ~1 s de consulta por
   minuto. Têm versão própria no modelo: a releitura não invalida o cache das outras telas.
 - **Tabelas de detalhe** mostram até 1.000 linhas; o botão **CSV** de cada visual
@@ -232,8 +232,8 @@ navegador ─► bi.sebratel.net.br/painel/materiais/…  (HUBBI: sessão do car
 docker compose -f docker-compose.portainer.yml up -d --build
 ```
 
-- **Versão:** `1.7.0`, a mesma no `package.json` (raiz, `server/`, `web/`), nos
-  `package-lock.json` e na tag da imagem (`inventory-dashboard:${APP_VERSION:-1.7.0}`);
+- **Versão:** `1.8.0`, a mesma no `package.json` (raiz, `server/`, `web/`), nos
+  `package-lock.json` e na tag da imagem (`inventory-dashboard:${APP_VERSION:-1.8.0}`);
   aparece no Portainer e no `/api/v1/health`. Todo commit que sobe para um ambiente leva
   versão **maior** que a dele: troque com `npm run version:set -- X.Y.Z` (patch = correção,
   minor = funcionalidade, major = quebra).
@@ -497,10 +497,18 @@ relida a cada minuto.
   tela "Lcto NF Compra - Produto"), com pedido de compra: emissão, entrada, fornecedor,
   pedido, total e documento, com a quantidade e o valor somado, filtros e CSV. O ícone de
   documento no fim da linha abre a nota no Voalle em outra aba (pelo id; pede o login do
-  ERP). É a fila de
-  agora, não um histórico: a nota sai da lista quando deixa de estar pendente. Consulta da área
-  (`management_pre_notes.sql`, ~0,1 s), relida a cada minuto com as de Compras. O CSV sai
-  por `/management-reports/pre-notes/exports/detail`, com a mesma trava do Gerencial.
+  ERP). A tabela
+  das **pendentes** é a fila de
+  agora: a nota sai dela quando deixa de estar pendente. Consulta da área
+  (`management_pre_notes.sql`, ~0,1 s), relida a cada minuto com as de Compras. O gráfico
+  **Pré-notas por mês** conta as que entraram, uma vez cada, no mês em que entraram,
+  inclusive as que já viraram nota; as excluídas no Voalle não contam. A tabela
+  **Pré-notas que já passaram** lista essas notas, com a entrada, o momento em que viraram
+  nota e o tempo corrido entre os dois. Os dois vêm do log de notas de entrada do Voalle
+  (`management_pre_note_history.sql`), em que o status vazio é a pré-nota, desde
+  06/11/2026, quando o log passou a registrar a entrada. Os filtros valem para a tela toda.
+  Os CSVs saem por `/management-reports/pre-notes/exports/detail` (pendentes) e `/done` (as
+  que já passaram), com a mesma trava do Gerencial.
 
 ## Configuração · Controle de estoque
 

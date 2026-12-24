@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { baseColor, chartColorsFor, gradient } from './chartColors';
-import { labelDate, labelDateTime, labelDay, labelMonth, round0 } from './format';
+import { labelDate, labelDateTime, labelDay, labelDuration, labelMonth, round0 } from './format';
 
 describe('format', () => {
   it('rótulos de data no formato brasileiro, sem conversão de fuso', () => {
@@ -31,5 +31,12 @@ describe('cores dos gráficos', () => {
     expect(gradient(0, 0, 10, '#000000', '#ffffff')).toBe('#000000');
     expect(gradient(10, 0, 10, '#000000', '#ffffff')).toBe('#ffffff');
     expect(gradient(5, 5, 5, '#000000', '#ffffff')).toBe('#ffffff');
+  });
+});
+
+describe('labelDuration', () => {
+  it('minutos, horas e dias corridos', () => {
+    expect([0, 38, 60, 98, 1439, 1440, 3065].map(labelDuration)).toEqual(['0 min', '38 min', '1h00', '1h38', '23h59', '1d 0h', '2d 3h']);
+    expect(labelDuration(null)).toBe('—');
   });
 });

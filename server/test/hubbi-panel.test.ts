@@ -133,7 +133,7 @@ describe('painel do HUBBI', () => {
     const patch = (path: string, method: string, body: unknown) => fetch(`${origin}/api/v1${path}`, {
       method, headers: { ...admin, 'content-type': 'application/json' }, body: JSON.stringify(body),
     });
-    const paths = ['/management-reports/pre-notes', '/management-reports/pre-notes/exports/detail'];
+    const paths = ['/management-reports/pre-notes', '/management-reports/pre-notes/exports/detail', '/management-reports/pre-notes/exports/done'];
 
     for (const path of paths) assert.equal((await get(path, reader)).status, 403, path);
     assert.notEqual((await get('/reports/pre-notes/exports/detail', reader)).status, 200);

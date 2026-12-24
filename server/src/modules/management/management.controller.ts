@@ -13,7 +13,7 @@ import {
   buildCreatedObjectsReport, buildFlatConsumptionReport, buildObsoleteEquipmentReport, buildProductivityReport,
   buildZteMovementsReport, buildZteUsedReport, ZTE_SPEC, type ComparisonReport,
 } from './management.service.js';
-import { buildPreNotesReport, PRE_NOTE_SPEC, preNotesCsv } from './pre-notes.service.js';
+import { buildPreNotesReport, donePreNotesCsv, PRE_NOTE_SPEC, preNotesCsv } from './pre-notes.service.js';
 import { getProductivityStaff, getProductivityStaffNames, setProductivityStaff } from './productivity-staff.service.js';
 
 /**
@@ -69,14 +69,19 @@ managementReportsRouter.get('/pre-notes', requireReportScreen('pre-notes'), (req
   sendOk(res, data, { modelVersion: live.version, builtAt: live.builtAt });
 });
 
-/** Fica aqui, e não em /reports/:report/exports, para passar pela trava do Gerencial. */
-managementReportsRouter.get('/pre-notes/exports/detail', requireReportScreen('pre-notes'), exportRateLimit, (req, res) => {
-  const csv = preNotesCsv(getPurchasingModel(), parseSelection(req.query, PRE_NOTE_SPEC as FilterSpec<unknown>));
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="pre-notas_${todayIso()}.csv"`);
-  res.setHeader('Cache-Control', 'no-store');
-  res.send(csv);
-});
+/** Os CSVs das pendentes (`detail`) e das que já passaram (`done`). */
+const PRE_NOTE_EXPORTS = { detail: { file: 'pre-notas', build: preNotesCsv }, done: { file: 'pre-notas-passadas', build: donePreNotesCsv } };
+
+/** Ficam aqui, e não em /reports/:report/exports, para passar pela trava do Gerencial. */
+for (const [table, { file, build }] of Object.entries(PRE_NOTE_EXPORTS)) {
+  managementReportsRouter.get(`/pre-notes/exports/${table}`, requireReportScreen('pre-notes'), exportRateLimit, (req, res) => {
+    const csv = build(getPurchasingModel(), parseSelection(req.query, PRE_NOTE_SPEC as FilterSpec<unknown>));
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${file}_${todayIso()}.csv"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(csv);
+  });
+}
 
 /**
  * Quem aparece na "PRODUTIVIDADE ALMOX" — lista editável em Configurações por

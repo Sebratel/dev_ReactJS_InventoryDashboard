@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto';
 import { appConfig } from '../config/env.config.js';
 import { logger } from '../common/helpers/logger.helper.js';
-import { buildItemBalances, buildPreNotes, buildPurchaseOrders } from '../model/builders/purchasing.builder.js';
+import { buildItemBalances, buildPreNoteHistory, buildPreNotes, buildPurchaseOrders } from '../model/builders/purchasing.builder.js';
 import { getPurchasingModel, publishPurchasing } from '../model/model.store.js';
-import type { PurchasingModel } from '../model/model.types.js';
 import { runSource, type RunSourceOptions } from './refresh.job.js';
 import { SOURCES } from './source.registry.js';
 
@@ -11,7 +10,7 @@ import { SOURCES } from './source.registry.js';
  * Carga "ao vivo" — as fontes da tela de Compras (lançamento e saldos) e a da
  * Pré-nota (Gerencial), lidas a cada minuto, fora da carga horária.
  *
- * São três consultas leves (~1 s as duas de Compras, ~0,1 s a Pré-nota) e rodam em
+ * São quatro consultas leves (~1 s as duas de Compras, ~0,1 s cada uma da Pré-nota) e rodam em
  * SEQUÊNCIA, numa conexão só: a carga horária chega a prender duas conexões
  * por minutos, e o pool tem três. Fonte que falha mantém a tabela anterior —
  * a tela segue com a última leitura boa e a capa/topo mostram a falha.
@@ -56,19 +55,23 @@ export function refreshLive(): Promise<void> {
       const balances = await runSource(SOURCES.itemBalances, LIVE_OPTIONS);
       const orders = await runSource(SOURCES.purchaseOrders, LIVE_OPTIONS);
       const preNotes = await runSource(SOURCES.preNotes, LIVE_OPTIONS);
+      const preNoteHistory = await runSource(SOURCES.preNoteHistory, LIVE_OPTIONS);
       const balancesPrint = newPrint(SOURCES.itemBalances.key, balances);
       const ordersPrint = newPrint(SOURCES.purchaseOrders.key, orders);
       const preNotesPrint = newPrint(SOURCES.preNotes.key, preNotes);
-      const changes: Partial<Pick<PurchasingModel, 'itemBalances' | 'purchaseOrders' | 'preNotes'>> = {};
+      const historyPrint = newPrint(SOURCES.preNoteHistory.key, preNoteHistory);
+      const changes: Parameters<typeof publishPurchasing>[0] = {};
       if (balances && balancesPrint) changes.itemBalances = buildItemBalances(balances);
       if (orders && ordersPrint) changes.purchaseOrders = buildPurchaseOrders(orders);
       if (preNotes && preNotesPrint) changes.preNotes = buildPreNotes(preNotes);
-      if (changes.itemBalances || changes.purchaseOrders || changes.preNotes) {
+      if (preNoteHistory && historyPrint) changes.preNoteHistory = buildPreNoteHistory(preNoteHistory);
+      if (Object.keys(changes).length) {
         publishPurchasing(changes);
         // só depois de publicar: se a montagem falhar, a próxima rodada tenta de novo
         if (balancesPrint) published.set(SOURCES.itemBalances.key, balancesPrint);
         if (ordersPrint) published.set(SOURCES.purchaseOrders.key, ordersPrint);
         if (preNotesPrint) published.set(SOURCES.preNotes.key, preNotesPrint);
+        if (historyPrint) published.set(SOURCES.preNoteHistory.key, historyPrint);
       }
     } catch (err) {
       // runSource não lança; isto é a montagem das tabelas — registra e segue na próxima rodada
