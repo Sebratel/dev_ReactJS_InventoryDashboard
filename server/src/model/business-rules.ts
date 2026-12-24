@@ -270,6 +270,12 @@ export type ItemType = (typeof ITEM_TYPE)[keyof typeof ITEM_TYPE];
 /** Início das consultas do relatório: objetos criados desde 2022, consumo de flat desde 2024. */
 export const MANAGEMENT_SINCE = { createdObjects: '2022-01-01', flatConsumption: '2024-01-01' } as const;
 
+/**
+ * Histórico de pré-notas: início da contagem. É o dia em que o log de notas de entrada do
+ * Voalle passou a registrar a entrada como pré-nota; antes disso o mês sairia incompleto.
+ */
+export const PRE_NOTE_LOG_SINCE = '2026-11-06';
+
 /** Os gráficos "HISTÓRICO" começam em agosto/2024 (filtro `Date > 2024-08-01` dos visuais). */
 export const MANAGEMENT_HISTORY_FROM = '2024-08-02';
 

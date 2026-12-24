@@ -49,6 +49,14 @@ export const labelDateTime = (value: string | null | undefined): string => {
   return `${labelDate(value)}${time ? ` ${time}` : ''}`;
 };
 
+/** minutos corridos -> '38 min', '1h38', '2d 3h' */
+export const labelDuration = (minutes: number | null | undefined): string => {
+  if (minutes === null || minutes === undefined) return '—';
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h${pad(minutes % 60)}`;
+  return `${Math.floor(minutes / 1440)}d ${Math.floor((minutes % 1440) / 60)}h`;
+};
+
 /** ISO UTC -> '02/11/2026 às 19:40' no fuso do navegador. */
 export function labelInstant(iso: string | null | undefined): string {
   if (!iso) return '—';
