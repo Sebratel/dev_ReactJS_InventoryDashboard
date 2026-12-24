@@ -1,6 +1,6 @@
 import { NO, ORDER_DELETED, PURCHASE_ORDER_STATUS, YES } from '../business-rules.js';
-import type { ItemBalance, PreNote, PurchaseOrderItem, YesNo } from '../model.types.js';
-import type { ItemBalanceSourceRow, PreNoteSourceRow, PurchaseOrderItemSourceRow } from '../../sources/source.types.js';
+import type { ItemBalance, PreNote, PreNoteHistory, PurchaseOrderItem, YesNo } from '../model.types.js';
+import type { ItemBalanceSourceRow, PreNoteHistorySourceRow, PreNoteSourceRow, PurchaseOrderItemSourceRow } from '../../sources/source.types.js';
 
 /**
  * Tabelas da tela de Compras ("CMP - Lançamento e Saldos"), com as trocas que
@@ -49,6 +49,18 @@ export function buildPreNotes(rows: readonly PreNoteSourceRow[]): PreNote[] {
     totalAmount: num(r.total_amount),
     orderNumber: r.purchase_order_id,
   }));
+}
+
+/** Os dois momentos vêm no mesmo relógio (o do Voalle): tratá-los como UTC só serve para a diferença. */
+const minutesBetween = (from: string, to: string): number => Math.round((Date.parse(`${to.replace(' ', 'T')}Z`) - Date.parse(`${from.replace(' ', 'T')}Z`)) / 60_000);
+
+export function buildPreNoteHistory(rows: readonly PreNoteHistorySourceRow[]): PreNoteHistory[] {
+  return buildPreNotes(rows).map((note, i) => {
+    const { status, entered_at, completed_at } = rows[i] as PreNoteHistorySourceRow;
+    const enteredAt = entered_at.slice(0, 19);
+    const completedAt = completed_at?.slice(0, 19) ?? null;
+    return { ...note, enteredAt, completedAt, minutes: completedAt ? minutesBetween(enteredAt, completedAt) : null, pending: status === 0 };
+  });
 }
 
 export function buildPurchaseOrders(rows: readonly PurchaseOrderItemSourceRow[]): PurchaseOrderItem[] {

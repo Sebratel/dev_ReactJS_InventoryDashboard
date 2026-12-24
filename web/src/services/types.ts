@@ -566,9 +566,20 @@ export interface PreNoteRow {
   orderNumber: number;
 }
 
+/** Nota que já passou pela pré-nota. */
+export interface DonePreNoteRow extends PreNoteRow {
+  enteredAt: string;
+  completedAt: string | null;
+  minutes: number | null;
+}
+
 export interface PreNotesReport {
   options: FilterOptions;
   kpis: { notes: number; totalAmount: number };
+  /** quantas entraram em cada mês, pendentes ou não */
+  months: PeriodValues[];
+  /** as que já passaram pela pré-nota */
+  done: { rows: DonePreNoteRow[]; total: number; truncated: boolean; totalAmount: number };
   notes: { rows: PreNoteRow[]; total: number; truncated: boolean };
 }
 

@@ -299,6 +299,17 @@ export interface PreNote {
   orderNumber: number;
 }
 
+/** Nota que entrou como pré-nota, mesmo que já tenha virado nota; as excluídas no Voalle não vêm. */
+export interface PreNoteHistory extends PreNote {
+  /** 'AAAA-MM-DD HH:MM:SS', horário do Voalle */
+  enteredAt: string;
+  completedAt: string | null;
+  /** da entrada até virar nota, em minutos corridos */
+  minutes: number | null;
+  /** ainda é pré-nota: está também em `PurchasingModel.preNotes` */
+  pending: boolean;
+}
+
 /**
  * As tabelas ao vivo (Compras e Pré-nota). Ficam FORA do `DataModel`, com versão
  * própria: são relidas a cada minuto, e misturá-las ao modelo grande
@@ -311,6 +322,8 @@ export interface PurchasingModel {
   purchaseOrders: PurchaseOrderItem[];
   /** seção Gerencial: só sai por /management-reports */
   preNotes: PreNote[];
+  /** idem */
+  preNoteHistory: PreNoteHistory[];
 }
 
 export interface SourceStatus {

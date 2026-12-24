@@ -4,14 +4,14 @@ import { loadSql } from '../database/sql-loader.js';
 import { queryVoalle } from '../database/voalle.client.js';
 import {
   FIELD_EQUIPMENT_MODELS, FLAT_EXCLUDED_DAY, FLAT_EXCLUDED_DAY_RECEIVERS, FLAT_PRODUCT_CODE, MANAGEMENT_SINCE, OBSOLETE_EQUIPMENT_HOLDER,
-  PACKING_NOTES_EXCLUDED_RECEIVERS, PACKING_NOTES_RESPONSIBLES, WAREHOUSE_SUPPLIERS, ZTE_MOVEMENT_MODELS,
+  PACKING_NOTES_EXCLUDED_RECEIVERS, PACKING_NOTES_RESPONSIBLES, PRE_NOTE_LOG_SINCE, WAREHOUSE_SUPPLIERS, ZTE_MOVEMENT_MODELS,
 } from '../model/business-rules.js';
 import { productivityMonths } from '../modules/management/period-comparison.js';
 import type {
   ChargedPatrimonySourceRow, ChargedProductSourceRow, CreatedObjectsSourceRow, FlatConsumptionSourceRow, LabBacklogSourceRow, LabEventSourceRow,
   ObsoleteEquipmentSourceRow,
   PackingProductivitySourceRow, ZteDispatchSourceRow, ZteReturnSourceRow, FieldEquipmentSourceRow, ItemBalanceSourceRow, PatrimonyAllocationSourceRow, PatrimonyPackingNoteSourceRow, PatrimonyPackingSourceRow,
-  PatrimonyStatusSourceRow, PendingPatrimonySourceRow, PreNoteSourceRow, ProductAllocationSourceRow,
+  PatrimonyStatusSourceRow, PendingPatrimonySourceRow, PreNoteHistorySourceRow, PreNoteSourceRow, ProductAllocationSourceRow,
   ProductPackingSourceRow, PurchaseOrderItemSourceRow, PurchaseRequestSourceRow, SeniorCollaboratorSourceRow,
   StockBalanceSourceRow, UserSourceRow,
 } from './source.types.js';
@@ -245,6 +245,13 @@ export const SOURCES = {
     phase: 'LIVE',
     load: voalle<PreNoteSourceRow>('management_pre_notes', [], LIVE_QUERY_TIMEOUT_MS),
   } satisfies SourceDefinition<PreNoteSourceRow>,
+  preNoteHistory: {
+    key: 'preNoteHistory',
+    label: 'Histórico de pré-notas',
+    origin: 'VOALLE',
+    phase: 'LIVE',
+    load: voalle<PreNoteHistorySourceRow>('management_pre_note_history', [PRE_NOTE_LOG_SINCE], LIVE_QUERY_TIMEOUT_MS),
+  } satisfies SourceDefinition<PreNoteHistorySourceRow>,
 };
 
 export type SourceKey = keyof typeof SOURCES;
@@ -253,4 +260,5 @@ export type SourceKey = keyof typeof SOURCES;
 export const MANAGEMENT_SOURCE_KEYS: readonly string[] = [
   SOURCES.createdObjects.key, SOURCES.flatConsumption.key, SOURCES.zteDispatches.key,
   SOURCES.zteReturns.key, SOURCES.obsoleteEquipment.key, SOURCES.packingProductivity.key, SOURCES.preNotes.key,
+  SOURCES.preNoteHistory.key,
 ];
